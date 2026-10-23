@@ -75,6 +75,10 @@ final pupukUploadPipelineProvider = Provider<PupukUploadPipeline>((ref) {
         ref.watch(kirimDariEstateDaoProvider),
         uploadApi,
       ),
+      KirimDariSubStationUploadStrategy(
+        ref.watch(kirimDariSubStationDaoProvider),
+        uploadApi,
+      ),
       KirimLabUploadStrategy(ref.watch(kirimLabDaoProvider), uploadApi),
       KirimSertifikatEstateUploadStrategy(
         ref.watch(kirimSertifikatEstateDaoProvider),

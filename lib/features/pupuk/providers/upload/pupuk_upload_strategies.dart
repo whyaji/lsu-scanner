@@ -1,7 +1,9 @@
 import '../../../../core/database/models/kirim_dari_estate.dart';
+import '../../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../../core/database/models/kirim_lab.dart';
 import '../../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../../core/database/daos/kirim_sertifikat_estate_dao.dart';
 import '../../../../core/network/models/pupuk_upload_models.dart';
@@ -47,6 +49,51 @@ class KirimDariEstateUploadStrategy
 }
 
 /// Rows with the same no. surat and local photo share one photo upload.
+class KirimDariSubStationUploadStrategy
+    extends StatusTableUploadStrategy<KirimDariSubStation> {
+  KirimDariSubStationUploadStrategy(
+    KirimDariSubStationDao super.table,
+    super.uploadApi,
+  );
+
+  @override
+  String get type => kKirimDariSubStation;
+
+  @override
+  UploadTypeResult resultOf(SampelPupukUploadResponse response) =>
+      response.kirimDariSubStation;
+
+  @override
+  int idOf(KirimDariSubStation row) => row.id!;
+
+  @override
+  int dataSampelPupukIdOf(KirimDariSubStation row) => row.dataSampelPupukId;
+
+  @override
+  String kodeSampelOf(KirimDariSubStation row) => row.kodeSampel;
+
+  @override
+  List<String> localFiles(List<KirimDariSubStation> group) {
+    final foto = group.first.fotoKirimDariSubStation;
+    return foto != null && foto.isNotEmpty ? [foto] : const [];
+  }
+
+  @override
+  Map<String, dynamic> buildItem(
+    KirimDariSubStation row,
+    List<String> serverFiles,
+  ) =>
+      KirimDariSubStationItem(
+        id: row.id!,
+        dataSampelPupukId: row.dataSampelPupukId,
+        kodeSampel: row.kodeSampel,
+        tanggalKirimDariSubStation: row.tanggalKirimDariSubStation,
+        fotoKirimDariSubStation:
+            serverFiles.firstOrNull ?? row.fotoKirimDariSubStation,
+        namaPengirimSubStation: row.namaPengirimSubStation,
+      ).toJson();
+}
+
 class KirimLabUploadStrategy extends StatusTableUploadStrategy<KirimLab> {
   KirimLabUploadStrategy(KirimLabDao super.table, super.uploadApi);
 

@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/database/models/kirim_dari_estate.dart';
+import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
 import '../../home/providers/home_counts_refresh_provider.dart';
 import '../../sample/screens/full_screen_image_preview_screen.dart';
@@ -33,6 +35,8 @@ class _SampelPupukConfirmationScreenState
     extends ConsumerState<SampelPupukConfirmationScreen> {
   KirimDariEstateDao get _kirimDariEstateDao =>
       ref.read(kirimDariEstateDaoProvider);
+  KirimDariSubStationDao get _kirimDariSubStationDao =>
+      ref.read(kirimDariSubStationDaoProvider);
   KirimLabDao get _kirimLabDao => ref.read(kirimLabDaoProvider);
   bool _isSaving = false;
 
@@ -150,6 +154,22 @@ class _SampelPupukConfirmationScreenState
             );
           }
           break;
+        case kKirimDariSubStation:
+          for (final sample in widget.formData.samples) {
+            await _kirimDariSubStationDao.insert(
+              KirimDariSubStation(
+                dataSampelPupukId: sample.dataSampelPupukId,
+                kodeSampel: sample.displayKodeSampel,
+                tanggalKirimDariSubStation:
+                    widget.formData.tanggalKirimDariSubStation,
+                fotoKirimDariSubStation: widget.photoPath,
+                namaPengirimSubStation: widget.formData.namaPengirimSubStation,
+                status: AppConstants.statusNotUploaded,
+                createdAt: now,
+              ),
+            );
+          }
+          break;
         case kKirimLab:
           for (final sample in widget.formData.samples) {
             await _kirimLabDao.insert(
@@ -203,6 +223,9 @@ class _SampelPupukConfirmationScreenState
     switch (widget.formData.activityType) {
       case kKirimDariEstate:
         dateLabel = 'Tanggal Kirim dari Estate';
+        break;
+      case kKirimDariSubStation:
+        dateLabel = 'Tanggal Kirim dari Sub Station';
         break;
       case kKirimLab:
         dateLabel = 'Tanggal Kirim Lab';

@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../core/database/daos/kirim_sertifikat_estate_dao.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../core/database/models/kirim_dari_estate.dart';
+import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../pupuk_lab/models/pupuk_lab.dart';
@@ -29,22 +31,27 @@ class _UploadSampelPupukScreenState
     extends ConsumerState<UploadSampelPupukScreen> {
   KirimDariEstateDao get _kirimDariEstateDao =>
       ref.read(kirimDariEstateDaoProvider);
+  KirimDariSubStationDao get _kirimDariSubStationDao =>
+      ref.read(kirimDariSubStationDaoProvider);
   KirimLabDao get _kirimLabDao => ref.read(kirimLabDaoProvider);
   KirimSertifikatEstateDao get _kirimSertifikatEstateDao =>
       ref.read(kirimSertifikatEstateDaoProvider);
   List<KirimDariEstate> _pendingKirimEstate = [];
+  List<KirimDariSubStation> _pendingKirimSubStation = [];
   List<KirimLab> _pendingKirimLab = [];
   List<KirimSertifikatEstate> _pendingKirimSertifikat = [];
   List<PupukLab> _pendingPupukLab = [];
 
   Future<void> _loadAll() async {
     final t2 = await _kirimDariEstateDao.getPending();
+    final tSub = await _kirimDariSubStationDao.getPending();
     final t4 = await _kirimLabDao.getPending();
     final t5 = await _kirimSertifikatEstateDao.getPending();
     final lab = await ref.read(pupukLabDaoProvider).getPending();
     if (mounted) {
       setState(() {
         _pendingKirimEstate = t2;
+        _pendingKirimSubStation = tSub;
         _pendingKirimLab = t4;
         _pendingKirimSertifikat = t5;
         _pendingPupukLab = lab;
@@ -85,12 +92,14 @@ class _UploadSampelPupukScreenState
   /// rejected stays out of it until the user edits the receipt.
   int get _totalPending =>
       _pendingKirimEstate.length +
+      _pendingKirimSubStation.length +
       _pendingKirimLab.length +
       _pendingKirimSertifikat.length +
       _pendingPupukLab.where((row) => !row.needsEdit).length;
 
   int get _totalListed =>
       _pendingKirimEstate.length +
+      _pendingKirimSubStation.length +
       _pendingKirimLab.length +
       _pendingKirimSertifikat.length +
       _pendingPupukLab.length;
@@ -184,6 +193,18 @@ class _UploadSampelPupukScreenState
                       (row) => _PendingRow(
                         kodeSampel: row.kodeSampel,
                         dateText: row.tanggalKirimDariEstate,
+                        status: row.status,
+                        errorMessage: row.errorMessage,
+                      ),
+                    ),
+                    _buildSection<KirimDariSubStation>(
+                      'Kirim dari Sub Station',
+                      kKirimDariSubStation,
+                      _pendingKirimSubStation,
+                      (row) => row.id!,
+                      (row) => _PendingRow(
+                        kodeSampel: row.kodeSampel,
+                        dateText: row.tanggalKirimDariSubStation,
                         status: row.status,
                         errorMessage: row.errorMessage,
                       ),

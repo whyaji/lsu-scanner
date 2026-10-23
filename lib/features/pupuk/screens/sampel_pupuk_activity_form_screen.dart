@@ -19,6 +19,8 @@ class SampelPupukFormData {
   final List<PupukSampelEntry> samples;
   final String tanggalKirimDariEstate;
   final String? namaPengirim;
+  final String tanggalKirimDariSubStation;
+  final String? namaPengirimSubStation;
   final String? noSurat;
   final String tanggalKirimLab;
 
@@ -27,6 +29,8 @@ class SampelPupukFormData {
     required this.samples,
     this.tanggalKirimDariEstate = '',
     this.namaPengirim,
+    this.tanggalKirimDariSubStation = '',
+    this.namaPengirimSubStation,
     this.noSurat,
     this.tanggalKirimLab = '',
   });
@@ -130,6 +134,12 @@ class _SampelPupukActivityFormScreenState
           ? _dateTimeIso
           : '',
       namaPengirim: widget.activityType == kKirimDariEstate
+          ? _namaPengirim
+          : null,
+      tanggalKirimDariSubStation: widget.activityType == kKirimDariSubStation
+          ? _dateTimeIso
+          : '',
+      namaPengirimSubStation: widget.activityType == kKirimDariSubStation
           ? _namaPengirim
           : null,
       noSurat: widget.activityType == kKirimLab ? _noSurat : null,
@@ -266,7 +276,8 @@ class _SampelPupukActivityFormScreenState
                 onChanged: (v) => _noSurat = v.trim().isEmpty ? null : v.trim(),
               ),
             ],
-            if (widget.activityType == kKirimDariEstate) ...[
+            if (widget.activityType == kKirimDariEstate ||
+                widget.activityType == kKirimDariSubStation) ...[
               const SizedBox(height: 16),
               if (widget.samples.length == 1)
                 Padding(
@@ -277,9 +288,11 @@ class _SampelPupukActivityFormScreenState
                   ),
                 ),
               TextFormField(
-                decoration: const InputDecoration(
-                  labelText: 'Nama Pengirim',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: widget.activityType == kKirimDariSubStation
+                      ? 'Nama Pengirim Sub Station'
+                      : 'Nama Pengirim',
+                  border: const OutlineInputBorder(),
                 ),
                 validator: (v) {
                   final value = v?.trim() ?? '';

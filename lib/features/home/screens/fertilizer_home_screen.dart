@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../core/database/daos/kirim_sertifikat_estate_dao.dart';
 import '../../../core/database/database_providers.dart';
@@ -47,6 +48,8 @@ class FertilizerHomeScreen extends ConsumerStatefulWidget {
 class _FertilizerHomeScreenState extends ConsumerState<FertilizerHomeScreen> {
   KirimDariEstateDao get _kirimDariEstateDao =>
       ref.read(kirimDariEstateDaoProvider);
+  KirimDariSubStationDao get _kirimDariSubStationDao =>
+      ref.read(kirimDariSubStationDaoProvider);
   KirimLabDao get _kirimLabDao => ref.read(kirimLabDaoProvider);
   KirimSertifikatEstateDao get _kirimSertifikatEstateDao =>
       ref.read(kirimSertifikatEstateDaoProvider);
@@ -62,21 +65,27 @@ class _FertilizerHomeScreenState extends ConsumerState<FertilizerHomeScreen> {
 
   Future<void> _loadCounts() async {
     final t2Pending = await _kirimDariEstateDao.getPending();
+    final tSubPending = await _kirimDariSubStationDao.getPending();
     final t4Pending = await _kirimLabDao.getPending();
     final t5Pending = await _kirimSertifikatEstateDao.getPending();
     final pupukLabDao = ref.read(pupukLabDaoProvider);
     final labPending = await pupukLabDao.getPending();
     final labAll = await pupukLabDao.getAll();
     final t1All = await _kirimDariEstateDao.getAll();
+    final tSubAll = await _kirimDariSubStationDao.getAll();
     final t2All = await _kirimLabDao.getAll();
     final t3All = await _kirimSertifikatEstateDao.getAll();
     final pending =
         t2Pending.length +
+        tSubPending.length +
         t4Pending.length +
         t5Pending.length +
         labPending.length;
     int uploaded = 0;
     for (final row in t1All) {
+      if (row.status == AppConstants.statusUploaded) uploaded++;
+    }
+    for (final row in tSubAll) {
       if (row.status == AppConstants.statusUploaded) uploaded++;
     }
     for (final row in t2All) {

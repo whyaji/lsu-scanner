@@ -18,6 +18,8 @@ NotificationTypeUi notificationTypeUiFor(String type) {
   switch (type) {
     case 'dikirim_estate':
       return _fromProgress(DataSampelPupukProgress.dikirimEstate);
+    case 'dikirim_sub_station':
+      return _fromProgress(DataSampelPupukProgress.dikirimSubStation);
     case 'dikirim_lab':
       return _fromProgress(DataSampelPupukProgress.dikirimLab);
     case 'registrasi_lab':

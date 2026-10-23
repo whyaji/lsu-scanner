@@ -2,6 +2,35 @@ import '../../../features/pupuk/constants/pupuk_activity_types.dart';
 import '../../../features/pupuk_lab/models/pupuk_lab_upload.dart';
 import 'upload_models.dart';
 
+class KirimDariSubStationItem {
+  final int id;
+  final int dataSampelPupukId;
+  final String kodeSampel;
+  final String tanggalKirimDariSubStation;
+  final String? fotoKirimDariSubStation;
+  final String? namaPengirimSubStation;
+
+  KirimDariSubStationItem({
+    required this.id,
+    required this.dataSampelPupukId,
+    required this.kodeSampel,
+    required this.tanggalKirimDariSubStation,
+    this.fotoKirimDariSubStation,
+    this.namaPengirimSubStation,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'dataSampelPupukId': dataSampelPupukId,
+    'kodeSampel': kodeSampel,
+    'tanggalKirimDariSubStation': tanggalKirimDariSubStation,
+    if (fotoKirimDariSubStation != null)
+      'fotoKirimDariSubStation': fotoKirimDariSubStation,
+    if (namaPengirimSubStation != null)
+      'namaPengirimSubStation': namaPengirimSubStation,
+  };
+}
+
 class KirimDariEstateItem {
   final int id;
   final int dataSampelPupukId;
@@ -127,12 +156,14 @@ class UploadTypeResult {
 
 class SampelPupukUploadResponse {
   final UploadTypeResult kirimDariEstate;
+  final UploadTypeResult kirimDariSubStation;
   final UploadTypeResult kirimLab;
   final UploadTypeResult kirimSertifikatEstate;
   final PupukLabUploadResult pupukLab;
 
   SampelPupukUploadResponse({
     required this.kirimDariEstate,
+    required this.kirimDariSubStation,
     required this.kirimLab,
     required this.kirimSertifikatEstate,
     this.pupukLab = const PupukLabUploadResult(),
@@ -144,6 +175,7 @@ class SampelPupukUploadResponse {
     );
     return SampelPupukUploadResponse(
       kirimDariEstate: typed(kKirimDariEstate),
+      kirimDariSubStation: typed(kKirimDariSubStation),
       kirimLab: typed(kKirimLab),
       kirimSertifikatEstate: typed(kKirimSertifikatEstate),
       pupukLab: PupukLabUploadResult.fromJson(

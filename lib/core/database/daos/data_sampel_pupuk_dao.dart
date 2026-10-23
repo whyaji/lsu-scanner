@@ -3,6 +3,7 @@ import '../app_database.dart';
 import '../models/aktivitas_sampel_pupuk.dart';
 import '../models/data_sampel_pupuk.dart';
 import 'kirim_dari_estate_dao.dart';
+import 'kirim_dari_sub_station_dao.dart';
 import 'kirim_lab_dao.dart';
 import 'kirim_sertifikat_estate_dao.dart';
 
@@ -10,6 +11,7 @@ import 'kirim_sertifikat_estate_dao.dart';
 class DataSampelPupukDao {
   DataSampelPupukDao(this._appDatabase)
     : _kirimDariEstate = KirimDariEstateDao(_appDatabase),
+      _kirimDariSubStation = KirimDariSubStationDao(_appDatabase),
       _kirimLab = KirimLabDao(_appDatabase),
       _kirimSertifikatEstate = KirimSertifikatEstateDao(_appDatabase);
 
@@ -17,6 +19,7 @@ class DataSampelPupukDao {
 
   final AppDatabase _appDatabase;
   final KirimDariEstateDao _kirimDariEstate;
+  final KirimDariSubStationDao _kirimDariSubStation;
   final KirimLabDao _kirimLab;
   final KirimSertifikatEstateDao _kirimSertifikatEstate;
 
@@ -80,6 +83,10 @@ class DataSampelPupukDao {
       kodeSampel: individualKodeSampel ?? data.kodeSampel ?? '',
       dataSampelPupuk: data,
       kirimDariEstate: await _kirimDariEstate.getLatestForSample(
+        dataSampelPupukId,
+        kodeSampel: individualKodeSampel,
+      ),
+      kirimDariSubStation: await _kirimDariSubStation.getLatestForSample(
         dataSampelPupukId,
         kodeSampel: individualKodeSampel,
       ),

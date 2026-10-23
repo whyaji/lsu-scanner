@@ -6,6 +6,7 @@ import 'package:sampletrack/core/database/models/data_sampel_pupuk.dart';
 /// Activity type keys for Sampel Pupuk. They double as the keys of the upload
 /// payload and response.
 const String kKirimDariEstate = 'kirimDariEstate';
+const String kKirimDariSubStation = 'kirimDariSubStation';
 const String kKirimLab = 'kirimLab';
 const String kKirimSertifikatEstate = 'kirimSertifikatEstate';
 const String kPupukLab = 'pupukLab';
@@ -13,6 +14,7 @@ const String kPupukLab = 'pupukLab';
 /// Types sent by `POST /data-sampel-pupuk/upload`, in upload order.
 const List<String> kUploadablePupukActivityTypes = [
   kKirimDariEstate,
+  kKirimDariSubStation,
   kKirimLab,
   kKirimSertifikatEstate,
   kPupukLab,
@@ -22,6 +24,8 @@ String labelForPupukActivityType(String type) {
   switch (type) {
     case kKirimDariEstate:
       return 'Kirim dari Estate';
+    case kKirimDariSubStation:
+      return 'Kirim dari Sub Station';
     case kKirimLab:
       return 'Kirim Lab';
     case kKirimSertifikatEstate:
@@ -150,6 +154,10 @@ List<String> allowedPupukActivityTypes(
   bool canKirimDariEstate =
       aktivitasSampelPupuk?.kirimDariEstate == null &&
       data?.fotoKirimDariEstate == null;
+  bool canKirimDariSubStation =
+      aktivitasSampelPupuk?.kirimDariSubStation == null &&
+      data?.tanggalKirimDariSubStation == null &&
+      data?.fotoKirimDariSubStation == null;
 
   if (individualKodeSampel != null) {
     canKirimLab = aktivitasSampelPupuk?.kirimLab == null;
@@ -161,14 +169,23 @@ List<String> allowedPupukActivityTypes(
       final waktuKirimLab = entry.length > 3 ? entry[3] : null;
       canKirimDariEstate = canKirimDariEstate && !_isSet(waktuKirimEstate);
       canKirimLab = canKirimLab && !_isSet(waktuKirimLab);
+      canKirimDariSubStation =
+          canKirimDariSubStation && _isSet(waktuKirimEstate);
     }
   }
+
+  final estateSent = _isSet(data?.tanggalKirimDariEstate);
+  canKirimDariSubStation = canKirimDariSubStation && estateSent;
 
   if (permissions == null || permissions.isEmpty) return [];
   final list = <String>[];
   if (permissions.contains(PermissionConstants.pupukMobileKirimEstate) &&
       canKirimDariEstate) {
     list.add(kKirimDariEstate);
+  }
+  if (permissions.contains(PermissionConstants.pupukMobileKirimSubStation) &&
+      canKirimDariSubStation) {
+    list.add(kKirimDariSubStation);
   }
   if (permissions.contains(PermissionConstants.pupukMobileKirimLab) &&
       canKirimLab) {
@@ -191,6 +208,9 @@ List<String> homePupukActivityTypes(List<String>? permissions) {
   final list = <String>[];
   if (permissions.contains(PermissionConstants.pupukMobileKirimEstate)) {
     list.add(kKirimDariEstate);
+  }
+  if (permissions.contains(PermissionConstants.pupukMobileKirimSubStation)) {
+    list.add(kKirimDariSubStation);
   }
   if (permissions.contains(PermissionConstants.pupukMobileKirimLab)) {
     list.add(kKirimLab);

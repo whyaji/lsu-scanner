@@ -6,10 +6,12 @@ import 'package:path/path.dart' as p;
 import '../../../core/constants/app_constants.dart';
 import '../../../widgets/inline_pdf_preview_panel.dart';
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../core/database/daos/kirim_sertifikat_estate_dao.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/database/models/kirim_dari_estate.dart';
+import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../sample/screens/full_screen_image_preview_screen.dart';
@@ -37,6 +39,8 @@ class _SampelPupukActivityDetailScreenState
     extends ConsumerState<SampelPupukActivityDetailScreen> {
   KirimDariEstateDao get _kirimDariEstateDao =>
       ref.read(kirimDariEstateDaoProvider);
+  KirimDariSubStationDao get _kirimDariSubStationDao =>
+      ref.read(kirimDariSubStationDaoProvider);
   KirimLabDao get _kirimLabDao => ref.read(kirimLabDaoProvider);
   KirimSertifikatEstateDao get _kirimSertifikatEstateDao =>
       ref.read(kirimSertifikatEstateDaoProvider);
@@ -44,6 +48,7 @@ class _SampelPupukActivityDetailScreenState
       GlobalKey<InlinePdfPreviewPanelState>();
   bool _loading = true;
   KirimDariEstate? _kirimEstate;
+  KirimDariSubStation? _kirimSubStation;
   KirimLab? _kirimLab;
   KirimSertifikatEstate? _kirimSertifikat;
 
@@ -55,6 +60,15 @@ class _SampelPupukActivityDetailScreenState
         if (mounted) {
           setState(() {
             _kirimEstate = row;
+            _loading = false;
+          });
+        }
+        break;
+      case kKirimDariSubStation:
+        final row = await _kirimDariSubStationDao.getById(widget.id);
+        if (mounted) {
+          setState(() {
+            _kirimSubStation = row;
             _loading = false;
           });
         }
@@ -125,6 +139,9 @@ class _SampelPupukActivityDetailScreenState
       case kKirimDariEstate:
         await _kirimDariEstateDao.delete(widget.id);
         break;
+      case kKirimDariSubStation:
+        await _kirimDariSubStationDao.delete(widget.id);
+        break;
       case kKirimLab:
         await _kirimLabDao.delete(widget.id);
         break;
@@ -152,7 +169,10 @@ class _SampelPupukActivityDetailScreenState
   }
 
   bool get _hasData =>
-      _kirimEstate != null || _kirimLab != null || _kirimSertifikat != null;
+      _kirimEstate != null ||
+      _kirimSubStation != null ||
+      _kirimLab != null ||
+      _kirimSertifikat != null;
 
   @override
   Widget build(BuildContext context) {
@@ -229,6 +249,8 @@ class _SampelPupukActivityDetailScreenState
                     children: [
                       if (_kirimEstate != null)
                         _buildKirimEstateContent(_kirimEstate!),
+                      if (_kirimSubStation != null)
+                        _buildKirimSubStationContent(_kirimSubStation!),
                       if (_kirimLab != null) _buildKirimLabContent(_kirimLab!),
                       if (_kirimSertifikat != null)
                         _buildKirimSertifikatInfo(_kirimSertifikat!),
@@ -328,6 +350,64 @@ class _SampelPupukActivityDetailScreenState
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildKirimSubStationContent(KirimDariSubStation r) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildPhotoSection(
+          r.fotoKirimDariSubStation,
+          'Kirim dari Sub Station - ${r.kodeSampel}',
+        ),
+        const SizedBox(height: 16),
+        Card(
+          elevation: 2,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Informasi',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _buildInfoRow('Kode Sampel', r.kodeSampel),
+                _buildInfoRow(
+                  'Tanggal Kirim dari Sub Station',
+                  app_date_utils.DateUtils.formatDateTimeFromIso(
+                    r.tanggalKirimDariSubStation,
+                  ),
+                ),
+                if (r.namaPengirimSubStation != null &&
+                    r.namaPengirimSubStation!.isNotEmpty)
+                  _buildInfoRow('Nama Pengirim', r.namaPengirimSubStation!),
+                _buildInfoRow(
+                  'Status',
+                  _statusLabel(r.status),
+                  valueColor: _statusColor(context, r.status),
+                ),
+                if (r.errorMessage != null && r.errorMessage!.isNotEmpty)
+                  _buildInfoRow(
+                    'Kesalahan',
+                    r.errorMessage!,
+                    valueColor: Theme.of(context).colorScheme.error,
+                  ),
+                _buildInfoRow(
+                  'Dibuat',
+                  app_date_utils.DateUtils.formatDateTimeFromIso(r.createdAt),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

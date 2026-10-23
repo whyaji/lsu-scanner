@@ -102,14 +102,14 @@ void main() {
       expect(kMigrations[i].version, kMigrations[i - 1].version + 1);
     }
     expect(kDatabaseVersion, kMigrations.last.version);
-    expect(kDatabaseVersion, 5);
+    expect(kDatabaseVersion, 7);
   });
 
-  test('fresh install creates v5 tables and no legacy tables', () async {
+  test('fresh install creates v7 tables and no legacy tables', () async {
     final db = await fresh();
     final schema = await schemaOf(db);
 
-    expect(await db.getVersion(), 5);
+    expect(await db.getVersion(), 7);
     expect(
       schema.keys,
       containsAll([
@@ -125,12 +125,12 @@ void main() {
   });
 
   test(
-    'upgrade v2 to v5 produces the same schema as a fresh install',
+    'upgrade v2 to v7 produces the same schema as a fresh install',
     () async {
       await createLegacy(version: 2);
       final upgradedDb = await upgraded();
       final upgradedSchema = await schemaOf(upgradedDb);
-      expect(await upgradedDb.getVersion(), 5);
+      expect(await upgradedDb.getVersion(), 7);
       await upgradedDb.close();
 
       final freshDb = await fresh();
@@ -142,7 +142,7 @@ void main() {
   );
 
   test(
-    'upgrade v3 to v5 keeps receipts retryable and matches a fresh install',
+    'upgrade v3 to v7 keeps receipts retryable and matches a fresh install',
     () async {
       final v3Path = p.join(tempDir.path, 'v3.db');
       final v3 = await databaseFactoryFfi.openDatabase(
@@ -173,7 +173,7 @@ void main() {
         path: v3Path,
       ).database;
       final row = (await upgradedDb.query('pupuk_lab')).single;
-      expect(await upgradedDb.getVersion(), 5);
+      expect(await upgradedDb.getVersion(), 7);
       expect(row['error_retryable'], 1);
       expect(row['error_message'], 'lama');
       final upgradedSchema = await schemaOf(upgradedDb);
@@ -276,6 +276,50 @@ void main() {
     expect(columns, contains('pupuk_lab_terima_id'));
     await db.close();
   });
+
+  test(
+    'upgrade v6 minimal data_sampel_pupuk gains check columns for sync insert',
+    () async {
+      const minimalPupukTable = '''
+        CREATE TABLE data_sampel_pupuk (
+          id INTEGER PRIMARY KEY,
+          kode_sampel TEXT,
+          regional INTEGER,
+          no_surat TEXT,
+          tanggal_kirim_lab TEXT,
+          created_at TEXT,
+          updated_at TEXT
+        )
+      ''';
+      final v6Statements = [
+        for (final s in legacyV2CreateStatements)
+          if (s.contains('CREATE TABLE data_sampel_pupuk'))
+            minimalPupukTable
+          else if (!s.contains('terima_dari_'))
+            s,
+      ];
+      await createLegacy(version: 6, statements: v6Statements);
+      final db = await upgraded();
+      expect(await db.getVersion(), 7);
+
+      final columns = (await db.rawQuery('PRAGMA table_info(data_sampel_pupuk)'))
+          .map((c) => c['name'] as String)
+          .toSet();
+      expect(columns, contains('check_logo_perusahaan'));
+
+      await db.insert(
+        'data_sampel_pupuk',
+        {
+          'id': 1,
+          'kode_sampel': 'X',
+          'check_logo_perusahaan': 'Ada',
+          'regional': 1,
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+      await db.close();
+    },
+  );
 
   test('pupuk_lab enforces unique client_uuid and defaults status', () async {
     final db = await fresh();

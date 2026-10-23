@@ -3,6 +3,7 @@ import 'app_database.dart';
 import 'daos/data_sampel_pupuk_dao.dart';
 import 'daos/form_completion_suggestions_dao.dart';
 import 'daos/kirim_dari_estate_dao.dart';
+import 'daos/kirim_dari_sub_station_dao.dart';
 import 'daos/kirim_lab_dao.dart';
 import 'daos/kirim_sertifikat_estate_dao.dart';
 import 'daos/lsu_dao.dart';
@@ -26,6 +27,10 @@ final dataSampelPupukDaoProvider = Provider<DataSampelPupukDao>(
 
 final kirimDariEstateDaoProvider = Provider<KirimDariEstateDao>(
   (ref) => KirimDariEstateDao(ref.watch(appDatabaseProvider)),
+);
+
+final kirimDariSubStationDaoProvider = Provider<KirimDariSubStationDao>(
+  (ref) => KirimDariSubStationDao(ref.watch(appDatabaseProvider)),
 );
 
 final kirimLabDaoProvider = Provider<KirimLabDao>(

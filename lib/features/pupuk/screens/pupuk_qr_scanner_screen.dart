@@ -71,6 +71,8 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
     switch (widget.activityType) {
       case kKirimDariEstate:
         return 'Kirim dari Estate untuk sampel ini sudah dicatat.';
+      case kKirimDariSubStation:
+        return 'Kirim dari Sub Station untuk sampel ini sudah dicatat.';
       case kKirimLab:
         return 'Kirim Lab untuk sampel ini sudah dicatat.';
       default:
@@ -147,7 +149,8 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
     }
 
     if (widget.activityType == kKirimLab ||
-        widget.activityType == kKirimDariEstate) {
+        widget.activityType == kKirimDariEstate ||
+        widget.activityType == kKirimDariSubStation) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (context) => KirimSampelCollectionScreen(

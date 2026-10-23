@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
+import '../../../core/database/daos/kirim_dari_sub_station_dao.dart';
 import '../../../core/database/daos/kirim_lab_dao.dart';
 import '../../../core/database/daos/kirim_sertifikat_estate_dao.dart';
 import '../../../core/database/database_providers.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../core/database/models/kirim_dari_estate.dart';
+import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../../widgets/display/app_empty_state.dart';
@@ -59,6 +61,8 @@ class SampelPupukListScreen extends ConsumerStatefulWidget {
 class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
   KirimDariEstateDao get _kirimDariEstateDao =>
       ref.read(kirimDariEstateDaoProvider);
+  KirimDariSubStationDao get _kirimDariSubStationDao =>
+      ref.read(kirimDariSubStationDaoProvider);
   KirimLabDao get _kirimLabDao => ref.read(kirimLabDaoProvider);
   KirimSertifikatEstateDao get _kirimSertifikatEstateDao =>
       ref.read(kirimSertifikatEstateDaoProvider);
@@ -71,9 +75,11 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
 
     if (widget.isPending) {
       final t2 = await _kirimDariEstateDao.getPending();
+      final tSub = await _kirimDariSubStationDao.getPending();
       final t4 = await _kirimLabDao.getPending();
       final t5 = await _kirimSertifikatEstateDao.getPending();
       _addKirimEstate(combined, t2);
+      _addKirimSubStation(combined, tSub);
       _addKirimLab(combined, t4);
       _addKirimSertifikat(combined, t5);
       for (final row in await ref.read(pupukLabDaoProvider).getPending()) {
@@ -81,11 +87,17 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
       }
     } else {
       final t2 = await _kirimDariEstateDao.getAll();
+      final tSub = await _kirimDariSubStationDao.getAll();
       final t4 = await _kirimLabDao.getAll();
       final t5 = await _kirimSertifikatEstateDao.getAll();
       for (final row in t2) {
         if (row.status == AppConstants.statusUploaded && row.id != null) {
           combined.add(_entryFromKirimEstate(row));
+        }
+      }
+      for (final row in tSub) {
+        if (row.status == AppConstants.statusUploaded && row.id != null) {
+          combined.add(_entryFromKirimSubStation(row));
         }
       }
       for (final row in t4) {
@@ -118,6 +130,28 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
     for (final row in list) {
       if (row.id != null) out.add(_entryFromKirimEstate(row));
     }
+  }
+
+  void _addKirimSubStation(
+    List<_PupukListEntry> out,
+    List<KirimDariSubStation> list,
+  ) {
+    for (final row in list) {
+      if (row.id != null) out.add(_entryFromKirimSubStation(row));
+    }
+  }
+
+  _PupukListEntry _entryFromKirimSubStation(KirimDariSubStation row) {
+    return _PupukListEntry(
+      activityType: kKirimDariSubStation,
+      id: row.id!,
+      kodeSampel: row.kodeSampel,
+      dateText: row.tanggalKirimDariSubStation,
+      status: row.status,
+      errorMessage: row.errorMessage,
+      createdAt: row.createdAt,
+      fotoPath: row.fotoKirimDariSubStation,
+    );
   }
 
   _PupukListEntry _entryFromKirimEstate(KirimDariEstate row) {

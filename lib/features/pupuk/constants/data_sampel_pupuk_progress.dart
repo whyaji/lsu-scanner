@@ -6,6 +6,7 @@ enum DataSampelPupukProgress {
   semua,
   gudangEstate,
   dikirimEstate,
+  dikirimSubStation,
   dikirimLab,
   registrasiLab,
   estimasiKupa,
@@ -45,6 +46,12 @@ const dataSampelPupukProgressTabs = <DataSampelPupukProgressTab>[
     label: 'Dikirim Estate',
     icon: Icons.local_shipping_outlined,
     color: Colors.blue,
+  ),
+  DataSampelPupukProgressTab(
+    id: DataSampelPupukProgress.dikirimSubStation,
+    label: 'Dikirim Sub Station',
+    icon: Icons.apartment_outlined,
+    color: Colors.teal,
   ),
   DataSampelPupukProgressTab(
     id: DataSampelPupukProgress.dikirimLab,
@@ -87,6 +94,9 @@ DataSampelPupukProgress resolveDataSampelPupukProgress(DataSampelPupuk item) {
     return DataSampelPupukProgress.gudangEstate;
   }
   if (_isEmptyDate(item.tanggalKirimLab)) {
+    if (!_isEmptyDate(item.tanggalKirimDariSubStation)) {
+      return DataSampelPupukProgress.dikirimSubStation;
+    }
     return DataSampelPupukProgress.dikirimEstate;
   }
   if (_isEmptyDate(item.tanggalRegistrasiLab)) {
@@ -140,6 +150,8 @@ String? progressToApiParam(DataSampelPupukProgress progress) {
       return 'gudang-estate';
     case DataSampelPupukProgress.dikirimEstate:
       return 'dikirim-estate';
+    case DataSampelPupukProgress.dikirimSubStation:
+      return 'dikirim-sub-station';
     case DataSampelPupukProgress.dikirimLab:
       return 'dikirim-lab';
     case DataSampelPupukProgress.registrasiLab:
@@ -159,6 +171,8 @@ DataSampelPupukProgress? progressFromApiParam(String? value) {
       return DataSampelPupukProgress.gudangEstate;
     case 'dikirim-estate':
       return DataSampelPupukProgress.dikirimEstate;
+    case 'dikirim-sub-station':
+      return DataSampelPupukProgress.dikirimSubStation;
     case 'dikirim-lab':
       return DataSampelPupukProgress.dikirimLab;
     case 'registrasi-lab':
@@ -187,6 +201,8 @@ Map<DataSampelPupukProgress, int> parseProgressCountsFromApi(
         (json['gudang-estate'] as num?)?.toInt() ?? 0,
     DataSampelPupukProgress.dikirimEstate:
         (json['dikirim-estate'] as num?)?.toInt() ?? 0,
+    DataSampelPupukProgress.dikirimSubStation:
+        (json['dikirim-sub-station'] as num?)?.toInt() ?? 0,
     DataSampelPupukProgress.dikirimLab:
         (json['dikirim-lab'] as num?)?.toInt() ?? 0,
     DataSampelPupukProgress.registrasiLab:

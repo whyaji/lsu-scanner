@@ -243,6 +243,9 @@ class User {
   bool get hasPupukMobileKirimEstate =>
       hasPermission(PermissionConstants.pupukMobileKirimEstate);
 
+  bool get hasPupukMobileKirimSubStation =>
+      hasPermission(PermissionConstants.pupukMobileKirimSubStation);
+
   bool get hasPupukMobileKirimLab =>
       hasPermission(PermissionConstants.pupukMobileKirimLab);
 
@@ -254,6 +257,7 @@ class User {
 
   bool get hasAnyPupukMobileAccess =>
       hasPupukMobileKirimEstate ||
+      hasPupukMobileKirimSubStation ||
       hasPupukMobileKirimLab ||
       hasPupukMobileKirimSertifikat ||
       hasPupukMobilePupukLab;
@@ -264,6 +268,7 @@ class User {
       hasPupukMobilePupukLab &&
       !hasAnyLsuMobileAccess &&
       !hasPupukMobileKirimEstate &&
+      !hasPupukMobileKirimSubStation &&
       !hasPupukMobileKirimLab &&
       !hasPupukMobileKirimSertifikat;
 

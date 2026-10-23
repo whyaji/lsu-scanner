@@ -40,6 +40,10 @@ class DataSampelPupuk {
   final String? tanggalTerimaDariEstate;
   final String? fotoTerimaDariEstate;
   final String? namaPengirim;
+  final String? tanggalKirimDariSubStation;
+  final String? fotoKirimDariSubStation;
+  final int? kirimDariSubStationBy;
+  final String? namaPengirimSubStation;
   final String? noSurat;
   final String? tanggalKirimLab;
   final String? fotoKirimLab;
@@ -97,6 +101,10 @@ class DataSampelPupuk {
     this.tanggalTerimaDariEstate,
     this.fotoTerimaDariEstate,
     this.namaPengirim,
+    this.tanggalKirimDariSubStation,
+    this.fotoKirimDariSubStation,
+    this.kirimDariSubStationBy,
+    this.namaPengirimSubStation,
     this.noSurat,
     this.tanggalKirimLab,
     this.fotoKirimLab,
@@ -154,6 +162,10 @@ class DataSampelPupuk {
       tanggalTerimaDariEstate: json['tanggalTerimaDariEstate'] as String?,
       fotoTerimaDariEstate: json['fotoTerimaDariEstate'] as String?,
       namaPengirim: json['namaPengirim'] as String?,
+      tanggalKirimDariSubStation: json['tanggalKirimDariSubStation'] as String?,
+      fotoKirimDariSubStation: json['fotoKirimDariSubStation'] as String?,
+      kirimDariSubStationBy: (json['kirimDariSubStationBy'] as num?)?.toInt(),
+      namaPengirimSubStation: json['namaPengirimSubStation'] as String?,
       noSurat: json['noSurat'] as String?,
       tanggalKirimLab: json['tanggalKirimLab'] as String?,
       fotoKirimLab: json['fotoKirimLab'] as String?,
@@ -216,6 +228,12 @@ class DataSampelPupuk {
       tanggalTerimaDariEstate: json['tanggal_terima_dari_estate'] as String?,
       fotoTerimaDariEstate: json['foto_terima_dari_estate'] as String?,
       namaPengirim: json['nama_pengirim'] as String?,
+      tanggalKirimDariSubStation:
+          json['tanggal_kirim_dari_sub_station'] as String?,
+      fotoKirimDariSubStation: json['foto_kirim_dari_sub_station'] as String?,
+      kirimDariSubStationBy: (json['kirim_dari_sub_station_by'] as num?)
+          ?.toInt(),
+      namaPengirimSubStation: json['nama_pengirim_sub_station'] as String?,
       noSurat: json['no_surat'] as String?,
       tanggalKirimLab: json['tanggal_kirim_lab'] as String?,
       fotoKirimLab: json['foto_kirim_lab'] as String?,
@@ -275,6 +293,10 @@ class DataSampelPupuk {
       'tanggal_terima_dari_estate': tanggalTerimaDariEstate,
       'foto_terima_dari_estate': fotoTerimaDariEstate,
       'nama_pengirim': namaPengirim,
+      'tanggal_kirim_dari_sub_station': tanggalKirimDariSubStation,
+      'foto_kirim_dari_sub_station': fotoKirimDariSubStation,
+      'kirim_dari_sub_station_by': kirimDariSubStationBy,
+      'nama_pengirim_sub_station': namaPengirimSubStation,
       'no_surat': noSurat,
       'tanggal_kirim_lab': tanggalKirimLab,
       'foto_kirim_lab': fotoKirimLab,

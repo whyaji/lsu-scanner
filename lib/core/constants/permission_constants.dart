@@ -6,6 +6,8 @@ abstract final class PermissionConstants {
   static const String lsuMobileSelesai = 'lsu:mobile-selesai';
 
   static const String pupukMobileKirimEstate = 'pupuk:mobile-kirim-estate';
+  static const String pupukMobileKirimSubStation =
+      'pupuk:mobile-kirim-sub-station';
   static const String pupukMobileKirimLab = 'pupuk:mobile-kirim-lab';
   static const String pupukMobileKirimSertifikat =
       'pupuk:mobile-kirim-sertifikat';

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/legacy.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/database/daos/data_sampel_pupuk_dao.dart';
 import '../../../core/database/daos/preferences_dao.dart';
@@ -56,21 +57,14 @@ class SyncSampelPupukState {
 
 class SyncSampelPupukNotifier extends StateNotifier<SyncSampelPupukState> {
   SyncSampelPupukNotifier({
-    required PupukApi api,
-    required DataSampelPupukDao dataSampelPupukDao,
-    required PreferencesDao preferences,
-    required PupukLabMasterRepository masterRepository,
-    required User? Function() currentUser,
-    required Future<void> Function(User user) onUserSynced,
-    required void Function() onPupukLabMasterChanged,
-  }) : _api = api,
-       _dataSampelPupukDao = dataSampelPupukDao,
-       _preferences = preferences,
-       _masterRepository = masterRepository,
-       _currentUser = currentUser,
-       _onUserSynced = onUserSynced,
-       _onPupukLabMasterChanged = onPupukLabMasterChanged,
-       super(SyncSampelPupukState());
+    required this._api,
+    required this._dataSampelPupukDao,
+    required this._preferences,
+    required this._masterRepository,
+    required this._currentUser,
+    required this._onUserSynced,
+    required this._onPupukLabMasterChanged,
+  }) : super(SyncSampelPupukState());
 
   final PupukApi _api;
   final DataSampelPupukDao _dataSampelPupukDao;

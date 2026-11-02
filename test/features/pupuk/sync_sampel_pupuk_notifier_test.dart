@@ -113,11 +113,11 @@ void main() {
 
         expect(api.regionals, [2]);
         expect((await dao.getAll()).map((e) => e.id), [1, 3]);
-        expect(notifier.debugState.error, isNull);
-        expect(notifier.debugState.isSyncing, isFalse);
+        expect(notifier.state.error, isNull);
+        expect(notifier.state.isSyncing, isFalse);
         expect(
           await PreferencesDao(db).get(AppConstants.keyLastSyncSampelPupukTime),
-          notifier.debugState.lastSyncTime,
+          notifier.state.lastSyncTime,
         );
         expect(masterChanged, 0);
       },
@@ -135,7 +135,7 @@ void main() {
         expect(api.regionals, [
           1,
         ], reason: 'no request for an invalid regional');
-        expect(notifier.debugState.error, 'Pilih regional 1–5');
+        expect(notifier.state.error, 'Pilih regional 1–5');
       },
     );
 
@@ -160,7 +160,7 @@ void main() {
       await notifier.sync(99);
 
       expect(api.regionals, [null]);
-      expect(notifier.debugState.error, isNull);
+      expect(notifier.state.error, isNull);
     });
 
     test('stores the master and clears the stale flag and error', () async {
@@ -171,8 +171,8 @@ void main() {
 
       expect((await repo.load())!.master.version, 'abc123');
       expect(masterChanged, 1);
-      expect(notifier.debugState.pupukLabMasterStale, isFalse);
-      expect(notifier.debugState.pupukLabMasterError, isNull);
+      expect(notifier.state.pupukLabMasterStale, isFalse);
+      expect(notifier.state.pupukLabMasterError, isNull);
     });
 
     test(
@@ -188,9 +188,9 @@ void main() {
         final snapshot = (await repo.load())!;
         expect(snapshot.master.version, 'abc123');
         expect(snapshot.isStale, isTrue);
-        expect(notifier.debugState.pupukLabMasterStale, isTrue);
+        expect(notifier.state.pupukLabMasterStale, isTrue);
         expect(
-          notifier.debugState.pupukLabMasterError,
+          notifier.state.pupukLabMasterError,
           'SmartLab tidak dapat dihubungi',
         );
         expect(masterChanged, 1);
@@ -205,7 +205,7 @@ void main() {
       await notifier.sync(null);
 
       expect((await repo.load())!.isStale, isTrue);
-      expect(notifier.debugState.pupukLabMasterStale, isTrue);
+      expect(notifier.state.pupukLabMasterStale, isTrue);
     });
 
     test(
@@ -214,12 +214,12 @@ void main() {
         user = testUser([pupukLab]);
         api.respond = () => synced(const [], error: 'down');
         await notifier.sync(null);
-        expect(notifier.debugState.pupukLabMasterError, 'down');
+        expect(notifier.state.pupukLabMasterError, 'down');
 
         api.respond = () => synced(const [], master: masterApiJson());
         await notifier.sync(null);
-        expect(notifier.debugState.pupukLabMasterError, isNull);
-        expect(notifier.debugState.pupukLabMasterStale, isFalse);
+        expect(notifier.state.pupukLabMasterError, isNull);
+        expect(notifier.state.pupukLabMasterStale, isFalse);
       },
     );
 
@@ -230,25 +230,22 @@ void main() {
 
       expect(await repo.hasMaster, isFalse);
       expect(masterChanged, 0);
-      expect(notifier.debugState.pupukLabMasterError, isNull);
+      expect(notifier.state.pupukLabMasterError, isNull);
     });
 
-    test(
-      'a refreshed user from the response decides the lab path and is persisted',
-      () async {
-        final promoted = testUser([estate, pupukLab]);
-        api.respond = () =>
-            synced([sample(5, 1)], user: promoted, master: masterApiJson());
+    test('a refreshed user from the response decides the lab path and is persisted', () async {
+      final promoted = testUser([estate, pupukLab]);
+      api.respond = () =>
+          synced([sample(5, 1)], user: promoted, master: masterApiJson());
 
-        await notifier.sync(1);
+      await notifier.sync(1);
 
-        expect(syncedUsers, [promoted]);
-        expect(await repo.hasMaster, isTrue);
-        expect(api.regionals, [
-          1,
-        ], reason: 'estate access still needs a regional');
-      },
-    );
+      expect(syncedUsers, [promoted]);
+      expect(await repo.hasMaster, isTrue);
+      expect(api.regionals, [
+        1,
+      ], reason: 'estate access still needs a regional');
+    });
 
     test('an API failure reports the error and keeps local data', () async {
       await dao.replaceSnapshot([sample(1, 1)]);
@@ -259,8 +256,8 @@ void main() {
 
       await notifier.sync(1);
 
-      expect(notifier.debugState.error, 'Tidak ada koneksi');
-      expect(notifier.debugState.isSyncing, isFalse);
+      expect(notifier.state.error, 'Tidak ada koneksi');
+      expect(notifier.state.isSyncing, isFalse);
       expect((await dao.getAll()).map((e) => e.id), [1]);
     });
   });

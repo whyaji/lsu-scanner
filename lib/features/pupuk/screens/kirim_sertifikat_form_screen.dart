@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
+
 import '../../../core/constants/app_constants.dart';
 import '../../../widgets/inline_pdf_preview_panel.dart';
 import '../../../core/database/daos/data_sampel_pupuk_dao.dart';
@@ -331,7 +332,7 @@ class _KirimSertifikatFormScreenState
       type: FileType.custom,
       allowedExtensions: ['pdf'],
     );
-    final path = result?.files.single.path;
+    final path = result.isEmpty ? null : result.single.path;
     if (!mounted || path == null || path.isEmpty) {
       return;
     }
@@ -564,9 +565,9 @@ class _KirimSertifikatFormScreenState
                                   Text(
                                     'File sertifikat dan tanggal kirim sama untuk '
                                     'semua sampel. Isi rekomendasi per sampel di bawah.',
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
                                   ),
                                 ],
                               ),

@@ -1,21 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:permission_handler/permission_handler.dart';
+
 import '../../core/theme/app_sizes.dart';
 import '../../core/theme/app_spacing.dart';
-import '../display/app_error_state.dart';
+import 'qr_camera_error_view.dart';
+import 'qr_camera_guard.dart';
+import 'qr_camera_session.dart';
 import 'qr_scan_throttle.dart';
 
 /// Builds the camera surface. The default is [MobileScanner]; tests pass a
 /// fake because no camera exists there.
-typedef QrScannerSurfaceBuilder =
-    Widget Function(
-      BuildContext context,
-      MobileScannerController controller,
-      ValueChanged<BarcodeCapture> onDetect,
-      Widget Function(BuildContext, MobileScannerException) errorBuilder,
-    );
+typedef QrScannerSurfaceBuilder = Widget Function(
+  BuildContext context,
+  MobileScannerController controller,
+  ValueChanged<BarcodeCapture> onDetect,
+  Widget Function(BuildContext, MobileScannerException) errorBuilder,
+);
 
 /// Camera preview that reports each QR code once.
 ///
@@ -34,7 +38,7 @@ class QrScanView extends StatefulWidget {
     this.throttle,
   });
 
-  final ValueChanged<String> onCode;
+  final Future<void> Function(String) onCode;
 
   /// While true the camera stops and reads are ignored (a dialog is open).
   final bool paused;
@@ -53,17 +57,31 @@ class QrScanView extends StatefulWidget {
   State<QrScanView> createState() => _QrScanViewState();
 }
 
-class _QrScanViewState extends State<QrScanView> with WidgetsBindingObserver {
-  late final MobileScannerController _controller = MobileScannerController(
-    formats: const [BarcodeFormat.qrCode],
+class _QrScanViewState extends State<QrScanView>
+    with WidgetsBindingObserver, QrCameraGuard<QrScanView> {
+  late final QrCameraSession _camera = QrCameraSession(
+    controller: MobileScannerController(
+      autoStart: false,
+      formats: const [BarcodeFormat.qrCode],
+    ),
   );
+  MobileScannerController get _controller => _camera.controller;
   late final QrScanThrottle _throttle = widget.throttle ?? QrScanThrottle();
   bool _inBackground = false;
+  bool _handling = false;
 
   @override
   void initState() {
     super.initState();
+    _inBackground =
+        WidgetsBinding.instance.lifecycleState != null &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !widget.paused && !_inBackground) {
+        unawaited(runCameraOperation(_camera.start));
+      }
+    });
   }
 
   @override
@@ -71,10 +89,12 @@ class _QrScanViewState extends State<QrScanView> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.paused != widget.paused) {
       if (widget.paused) {
-        _controller.stop();
+        unawaited(runCameraOperation(_camera.stop));
       } else {
         _throttle.reset();
-        _controller.start();
+        if (!_inBackground && !_handling && !cameraOperationFailed) {
+          unawaited(runCameraOperation(_camera.start));
+        }
       }
     }
   }
@@ -82,57 +102,64 @@ class _QrScanViewState extends State<QrScanView> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (_inBackground && !widget.paused) _controller.start();
+      if (_inBackground &&
+          !widget.paused &&
+          !_handling &&
+          !cameraOperationFailed) {
+        unawaited(runCameraOperation(_camera.start));
+      }
       _inBackground = false;
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.inactive) {
+    } else {
       _inBackground = true;
-      _controller.stop();
+      unawaited(runCameraOperation(_camera.stop));
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _controller.dispose();
+    unawaited(runCameraOperation(_camera.dispose));
     super.dispose();
   }
 
-  void _onDetect(BarcodeCapture capture) {
-    if (widget.paused) return;
+  Future<void> _onDetect(BarcodeCapture capture) async {
+    if (widget.paused || _handling || _inBackground) return;
     for (final barcode in capture.barcodes) {
       final code = barcode.rawValue;
       if (code == null || code.isEmpty) continue;
       if (!_throttle.accept(code)) return;
-      HapticFeedback.mediumImpact();
-      widget.onCode(code);
+      _handling = true;
+      try {
+        if (!await runCameraOperation(_camera.stop)) return;
+        if (!mounted || widget.paused || _inBackground) return;
+        HapticFeedback.mediumImpact();
+        await widget.onCode(code);
+      } finally {
+        _handling = false;
+        if (mounted &&
+            !widget.paused &&
+            !_inBackground &&
+            !cameraOperationFailed &&
+            ModalRoute.of(context)?.isCurrent != false) {
+          unawaited(runCameraOperation(_camera.start));
+        }
+      }
       return;
     }
   }
 
+  void _retryCamera() {
+    clearCameraOperationFailure();
+    if (!widget.paused && !_inBackground) {
+      unawaited(runCameraOperation(_camera.start));
+    }
+  }
+
   Widget _buildError(BuildContext context, MobileScannerException error) {
-    final denied = error.errorCode == MobileScannerErrorCode.permissionDenied;
-    final unsupported = error.errorCode == MobileScannerErrorCode.unsupported;
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
-      child: AppErrorState(
-        title: denied
-            ? 'Izin kamera ditolak'
-            : unsupported
-            ? 'Perangkat tidak mendukung pemindaian'
-            : 'Kamera tidak dapat dibuka',
-        message: denied
-            ? 'Aktifkan izin kamera di pengaturan, lalu kembali ke sini untuk memindai label.'
-            : unsupported
-            ? 'Ketik kode sampel secara manual sebagai gantinya.'
-            : 'Tutup aplikasi lain yang memakai kamera, lalu coba lagi.',
-        retryLabel: denied ? 'Buka pengaturan' : 'Coba lagi',
-        onRetry: unsupported
-            ? null
-            : denied
-            ? widget.openSettings
-            : () => _controller.start(),
-      ),
+    return QrCameraErrorView(
+      error: error,
+      onRetry: _retryCamera,
+      openSettings: widget.openSettings,
     );
   }
 
@@ -166,6 +193,11 @@ class _QrScanViewState extends State<QrScanView> with WidgetsBindingObserver {
           ),
         if (widget.bottom != null)
           Positioned(left: 0, right: 0, bottom: 0, child: widget.bottom!),
+        if (cameraOperationFailed)
+          QrCameraErrorView(
+            onRetry: _retryCamera,
+            openSettings: widget.openSettings,
+          ),
       ],
     );
   }
@@ -258,9 +290,8 @@ class _HintPill extends StatelessWidget {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: scheme.onSurface),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: scheme.onSurface),
           ),
         ),
       ),

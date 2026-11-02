@@ -16,9 +16,13 @@
 - Feedback uses dialogs, banners, and toasts instead of SnackBar.
 - Login and fertilizer home screens use the shared design-system widgets.
 - Theme tokens support accessible light and dark semantic colors.
+- Updated Flutter dependencies and Android build configuration for the SDK upgrade.
 
 ### Fixed
 
 - Pupuk Lab-only users no longer require regional selection.
 - Local receipt retries distinguish permanent validation failures from retryable network failures.
 - Deprecated Flutter color and form-field APIs were removed.
+- Restored Flutter Material imports and updated certificate file selection and Firebase registration for the new package APIs.
+- QR scanners wait for the camera to stop before navigating and coordinate camera access when scanning again.
+- Closing a QR scan error exits the scanner; retrying resumes scanning. Camera operation failures show a retry action.

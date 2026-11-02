@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+
 import '../app_database.dart';
 import '../models/aktivitas_sampel_pupuk.dart';
 import '../models/data_sampel_pupuk.dart';
@@ -124,7 +125,7 @@ class DataSampelPupukDao {
       _table,
       {
         'tanggal_kirim_sertifikat_estate': isoDateTime,
-        if (rekomendasi != null) 'rekomendasi': rekomendasi,
+        'rekomendasi': ?rekomendasi,
         'updated_at': DateTime.now().toIso8601String(),
       },
       where: 'id = ?',

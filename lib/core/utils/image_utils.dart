@@ -1,5 +1,7 @@
 import 'dart:io';
+
 import 'package:image/image.dart' as img;
+
 import '../constants/app_constants.dart';
 
 class ImageUtils {
@@ -68,7 +70,7 @@ class ImageUtils {
       final compressedBytes = img.encodeJpg(image, quality: currentQuality);
 
       if (compressedBytes.length > AppConstants.maxImageSizeBytes) {
-        return recursiveCompressImage(
+        return await recursiveCompressImage(
           image,
           quality: (currentQuality * 0.7).round().clamp(10, 100),
         );

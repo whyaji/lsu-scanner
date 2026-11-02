@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/utils/photo_capture_helper.dart';
 import '../../../widgets/camera_view.dart';
 import '../../../widgets/feedback/app_dialog.dart';
@@ -63,7 +64,7 @@ class _PupukLabPhotoScreenState extends ConsumerState<PupukLabPhotoScreen> {
         watermarkText: _watermark(),
       );
       if (stamped == null) {
-        return _fail('Gagal menambahkan cap pada foto. Coba ambil lagi.');
+        return await _fail('Gagal menambahkan cap pada foto. Coba ambil lagi.');
       }
 
       final dir = await PhotoCaptureHelper.getAppPicturesDirectory(
@@ -80,7 +81,9 @@ class _PupukLabPhotoScreenState extends ConsumerState<PupukLabPhotoScreen> {
         ),
       );
       if (saved == null) {
-        return _fail('Gagal menyimpan foto. Pastikan ruang penyimpanan cukup.');
+        return await _fail(
+          'Gagal menyimpan foto. Pastikan ruang penyimpanan cukup.',
+        );
       }
 
       await PhotoCaptureHelper.notifyGallery(saved);

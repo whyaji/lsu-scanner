@@ -3,12 +3,10 @@ import 'package:flutter/widgets.dart';
 /// Controls a progress dialog opened by AppDialog.progress.
 class AppProgressHandle {
   AppProgressHandle.internal({
-    required NavigatorState navigator,
-    required Route<void> route,
-    required ValueNotifier<AppProgressState> state,
-  }) : _navigator = navigator,
-       _route = route,
-       _state = state;
+    required this._navigator,
+    required this._route,
+    required this._state,
+  });
 
   final NavigatorState _navigator;
   final Route<void> _route;

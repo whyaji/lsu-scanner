@@ -75,7 +75,7 @@ void main() {
 
     await notifier.uploadAll();
 
-    final state = notifier.debugState;
+    final state = notifier.state;
     expect(state.isUploading, isFalse);
     expect(state.progress, isNull);
     expect(state.error, isNull);
@@ -98,7 +98,7 @@ void main() {
 
     await notifier.uploadAll();
 
-    final state = notifier.debugState;
+    final state = notifier.state;
     expect(state.error, 'Tidak ada koneksi');
     expect(state.lastSuccessCount, 0);
     expect(state.lastFailedCount, 1);
@@ -108,7 +108,7 @@ void main() {
   test('with nothing pending it ends idle without counts', () async {
     await notifier.uploadAll();
 
-    final state = notifier.debugState;
+    final state = notifier.state;
     expect(state.isUploading, isFalse);
     expect(state.lastSuccessCount, isNull);
     expect(state.resultsByType, isEmpty);
@@ -120,7 +120,7 @@ void main() {
 
     await notifier.uploadAll();
 
-    expect(notifier.debugState.error, contains('boom'));
-    expect(notifier.debugState.isUploading, isFalse);
+    expect(notifier.state.error, contains('boom'));
+    expect(notifier.state.isUploading, isFalse);
   });
 }

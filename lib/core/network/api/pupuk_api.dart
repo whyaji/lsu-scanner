@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import '../../constants/api_constants.dart';
 import '../../database/models/data_sampel_pupuk.dart';
 import '../device_identity.dart';
@@ -95,7 +96,7 @@ class PupukApi extends ApiBase {
       final response = await dio.get(
         ApiConstants.syncSampelPupuk,
         queryParameters: {
-          if (regional != null) 'regional': regional,
+          'regional': ?regional,
           'platformId': device['platformId'],
         },
         options: Options(

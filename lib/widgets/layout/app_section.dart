@@ -28,7 +28,9 @@ class AppSection extends StatelessWidget {
         if (title != null)
           Padding(
             padding: EdgeInsets.only(
-              bottom: description == null ? AppSpacing.sm + AppSpacing.xs : AppSpacing.xs,
+              bottom: description == null
+                  ? AppSpacing.sm + AppSpacing.xs
+                  : AppSpacing.xs,
             ),
             child: Row(
               children: [
@@ -43,13 +45,15 @@ class AppSection extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
           ),
         if (description != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm + AppSpacing.xs),
+            padding: const EdgeInsets.only(
+              bottom: AppSpacing.sm + AppSpacing.xs,
+            ),
             child: Text(
               description!,
               style: theme.textTheme.bodySmall?.copyWith(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../models/pupuk_sampel_entry.dart';
@@ -43,7 +44,7 @@ class PupukSampelInfoCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             if (!entry.fromSync) ...[

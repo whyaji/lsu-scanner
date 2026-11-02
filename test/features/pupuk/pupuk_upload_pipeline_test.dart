@@ -2,9 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sampletrack/core/constants/app_constants.dart';
 import 'package:sampletrack/core/database/app_database.dart';
 import 'package:sampletrack/core/database/daos/kirim_dari_estate_dao.dart';
+import 'package:sampletrack/core/database/daos/kirim_dari_sub_station_dao.dart';
 import 'package:sampletrack/core/database/daos/kirim_lab_dao.dart';
 import 'package:sampletrack/core/database/daos/kirim_sertifikat_estate_dao.dart';
 import 'package:sampletrack/core/database/models/kirim_dari_estate.dart';
+import 'package:sampletrack/core/database/models/kirim_dari_sub_station.dart';
 import 'package:sampletrack/core/database/models/kirim_lab.dart';
 import 'package:sampletrack/core/database/models/kirim_sertifikat_estate.dart';
 import 'package:sampletrack/core/network/models/api_response.dart';
@@ -22,6 +24,7 @@ import '../../helpers/test_database.dart';
 void main() {
   late AppDatabase db;
   late KirimDariEstateDao estateDao;
+  late KirimDariSubStationDao subStationDao;
   late KirimLabDao labDao;
   late KirimSertifikatEstateDao sertifikatDao;
   late PupukLabDao pupukLabDao;
@@ -31,6 +34,7 @@ void main() {
   setUp(() {
     db = newTestDatabase();
     estateDao = KirimDariEstateDao(db);
+    subStationDao = KirimDariSubStationDao(db);
     labDao = KirimLabDao(db);
     sertifikatDao = KirimSertifikatEstateDao(db);
     pupukLabDao = PupukLabDao(db);
@@ -41,6 +45,7 @@ void main() {
       compress: (path) async => null,
       strategies: [
         KirimDariEstateUploadStrategy(estateDao, api),
+        KirimDariSubStationUploadStrategy(subStationDao, api),
         KirimLabUploadStrategy(labDao, api),
         KirimSertifikatEstateUploadStrategy(sertifikatDao, api),
         PupukLabUploadStrategy(pupukLabDao, api),
@@ -109,6 +114,14 @@ void main() {
     'uploads every type, reuses shared photos and stores the verdicts',
     () async {
       await addEstate('E-1', foto: '/local/e1.jpg');
+      await subStationDao.insert(
+        KirimDariSubStation(
+          dataSampelPupukId: 4,
+          kodeSampel: 'S-1',
+          tanggalKirimDariSubStation: '2026-10-01',
+          createdAt: '2026-10-01T08:00:00',
+        ),
+      );
       final lab1 = await addLab(
         'L-1',
         noSurat: 'S/1',
@@ -135,8 +148,8 @@ void main() {
       final progress = <UploadSampelPupukProgress>[];
       final outcome = await pipeline.run(onProgress: progress.add);
 
-      expect(outcome.total, 7);
-      expect(outcome.uploaded, 7);
+      expect(outcome.total, 8);
+      expect(outcome.uploaded, 8);
       expect(outcome.failed, 0);
       expect(outcome.error, isNull);
       expect(
@@ -181,6 +194,7 @@ void main() {
       expect(pupukLabItem['form'], isA<Map>());
 
       expect(await estateDao.getPending(), isEmpty);
+      expect(await subStationDao.getPending(), isEmpty);
       expect(await labDao.getPending(), isEmpty);
       expect(await sertifikatDao.getPending(), isEmpty);
       for (final id in [lab1, lab2, lab3]) {
@@ -198,12 +212,12 @@ void main() {
       expect(stored.nomorLab, '1\$$labId');
       expect(stored.nomorKupa, 10 + labId);
 
-      expect(progress.last.total, 7);
-      expect(progress.last.current, 7);
+      expect(progress.last.total, 8);
+      expect(progress.last.current, 8);
       expect(progress.last.percentage, 100);
       expect(
         progress.map((e) => e.current),
-        everyElement(inInclusiveRange(1, 7)),
+        everyElement(inInclusiveRange(1, 8)),
       );
       expect(progress.any((e) => e.currentItem == 'L-1 (+1 sampel)'), isTrue);
     },

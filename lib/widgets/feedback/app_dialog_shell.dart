@@ -65,7 +65,9 @@ class AppDialogShell extends StatelessWidget {
             ),
             shape: RoundedRectangleBorder(borderRadius: AppSizes.borderDialog),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppSizes.dialogMaxWidth),
+              constraints: const BoxConstraints(
+                maxWidth: AppSizes.dialogMaxWidth,
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(
@@ -115,7 +117,7 @@ class AppDialogShell extends StatelessWidget {
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
-                              if (content != null) content!,
+                              ?content,
                             ],
                           ),
                         ),

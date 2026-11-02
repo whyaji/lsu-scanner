@@ -1,4 +1,5 @@
 import 'dart:developer';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,10 @@ class FcmService {
   final Ref _ref;
   bool _initialized = false;
   bool _tapListenersRegistered = false;
+  bool _tokenListenerRegistered = false;
+  String? _registeredToken;
+  Future<void>? _registration;
+  Future<void> _tokenUpload = Future<void>.value();
   RemoteMessage? _pendingTapMessage;
 
   FcmService(this._ref);
@@ -106,38 +111,74 @@ class FcmService {
   }
 
   Future<void> uploadToken() async {
-    final auth = _ref.read(authProvider);
-    if (!auth.isAuthenticated) {
-      log('Skipping FCM token upload: User is not authenticated.');
-      return;
-    }
-
-    final userId = auth.user?.userId;
-    if (userId == null) return;
-
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
       }
-      final token = await FirebaseMessaging.instance.getToken();
-      if (token != null) {
-        final preferencesDao = _ref.read(preferencesDaoProvider);
-        final cacheKey = 'fcm_token_$userId';
-        final cachedToken = await preferencesDao.get(cacheKey);
 
-        if (cachedToken == token) {
-          log('FCM Token is already up to date for user $userId.');
-          return;
-        }
+      final messaging = FirebaseMessaging.instance;
+      if (!_tokenListenerRegistered) {
+        _tokenListenerRegistered = true;
+        final subscription = messaging.onRegistered.listen(
+          (token) {
+            _registeredToken = token;
+            _queueTokenUpload();
+          },
+          onError: (Object error) {
+            log('Error receiving FCM registration: $error');
+          },
+        );
+        _ref.onDispose(subscription.cancel);
+      }
 
-        log('FCM Token: $token');
-        final response = await _ref.read(authApiProvider).updateFcmToken(token);
-        if (response.success) {
-          log('FCM Token uploaded successfully.');
-          await preferencesDao.set(cacheKey, token);
-        } else {
-          log('Failed to upload FCM Token: ${response.error?.message}');
+      if (_registeredToken != null) {
+        await _queueTokenUpload();
+      } else {
+        try {
+          await (_registration ??= messaging.register());
+        } finally {
+          _registration = null;
         }
+      }
+    } catch (e) {
+      log('Error getting/uploading FCM Token: $e');
+    }
+  }
+
+  Future<void> _queueTokenUpload() {
+    final upload = _tokenUpload.then((_) => _uploadRegisteredToken());
+    _tokenUpload = upload;
+    return upload;
+  }
+
+  Future<void> _uploadRegisteredToken() async {
+    try {
+      final auth = _ref.read(authProvider);
+      if (!auth.isAuthenticated) {
+        log('Skipping FCM token upload: User is not authenticated.');
+        return;
+      }
+
+      final userId = auth.user?.userId;
+      final token = _registeredToken;
+      if (userId == null || token == null) return;
+
+      final preferencesDao = _ref.read(preferencesDaoProvider);
+      final cacheKey = 'fcm_token_$userId';
+      final cachedToken = await preferencesDao.get(cacheKey);
+
+      if (cachedToken == token) {
+        log('FCM Token is already up to date for user $userId.');
+        return;
+      }
+
+      log('FCM Token: $token');
+      final response = await _ref.read(authApiProvider).updateFcmToken(token);
+      if (response.success) {
+        log('FCM Token uploaded successfully.');
+        await preferencesDao.set(cacheKey, token);
+      } else {
+        log('Failed to upload FCM Token: ${response.error?.message}');
       }
     } catch (e) {
       log('Error getting/uploading FCM Token: $e');

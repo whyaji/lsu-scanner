@@ -1,9 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+
 import '../../../core/database/database_providers.dart';
 import '../../../core/database/models/data_sampel_pupuk.dart';
 import '../../../widgets/feedback/app_dialog.dart';
+import '../../../widgets/scanner/qr_camera_error_view.dart';
+import '../../../widgets/scanner/qr_camera_guard.dart';
+import '../../../widgets/scanner/qr_camera_session.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../pupuk_lab/providers/pupuk_lab_providers.dart';
 import '../../scanner/utils/qr_parser.dart';
@@ -33,38 +39,85 @@ class PupukQRScannerScreen extends ConsumerStatefulWidget {
       _PupukQRScannerScreenState();
 }
 
-class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController();
+class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen>
+    with WidgetsBindingObserver, QrCameraGuard<PupukQRScannerScreen> {
+  final QrCameraSession _camera = QrCameraSession();
   bool _isProcessing = false;
   bool _isShowingDialog = false;
+  bool _appActive = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _appActive =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _appActive) unawaited(runCameraOperation(_camera.start));
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    if (_appActive) {
+      if (!_isProcessing && !_isShowingDialog && !cameraOperationFailed) {
+        unawaited(runCameraOperation(_camera.start));
+      }
+    } else {
+      unawaited(runCameraOperation(_camera.stop));
+    }
+  }
 
   @override
   void dispose() {
-    _controller.stop();
-    _controller.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(runCameraOperation(_camera.dispose));
     super.dispose();
   }
 
   void _resumeScanning() {
-    if (!mounted) return;
+    if (!mounted || (!_isProcessing && !_isShowingDialog)) return;
     setState(() {
-      _isProcessing = false;
       _isShowingDialog = false;
+      _isProcessing = false;
     });
-    _controller.start();
+    if (_appActive) unawaited(runCameraOperation(_camera.start));
+  }
+
+  void _retryCamera() {
+    clearCameraOperationFailure();
+    setState(() {
+      _isShowingDialog = false;
+      _isProcessing = false;
+    });
+    if (_appActive) unawaited(runCameraOperation(_camera.start));
   }
 
   Future<void> _showErrorAndStop(String title, String message) async {
-    if (!mounted || _isShowingDialog) return;
+    if (!mounted ||
+        _isShowingDialog ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     _isShowingDialog = true;
-    _controller.stop();
+    if (!await runCameraOperation(_camera.stop)) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    var retry = false;
     await AppDialog.error(
       context,
       title: title,
       message: message,
-      onRetry: _resumeScanning,
+      onRetry: () => retry = true,
     );
-    if (mounted) setState(() => _isShowingDialog = false);
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      if (retry) {
+        _resumeScanning();
+      } else {
+        Navigator.of(context).pop();
+      }
+    }
   }
 
   String _activityAlreadyRecordedMessage() {
@@ -81,7 +134,12 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
   }
 
   Future<void> _handleQRCode(String rawValue) async {
-    if (_isProcessing || _isShowingDialog) return;
+    if (!mounted ||
+        _isProcessing ||
+        _isShowingDialog ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     setState(() => _isProcessing = true);
 
     final qrData = QRParser.parsePupuk(rawValue);
@@ -140,8 +198,8 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
       dataSampelPupuk: synced,
     );
 
-    if (!mounted) return;
-    _controller.stop();
+    if (!await runCameraOperation(_camera.stop)) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
 
     if (widget.addToCollection) {
       Navigator.of(context).pop(entry);
@@ -183,7 +241,9 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
       body: Stack(
         children: [
           MobileScanner(
-            controller: _controller,
+            controller: _camera.controller,
+            errorBuilder: (context, error) =>
+                QrCameraErrorView(error: error, onRetry: _retryCamera),
             onDetect: (capture) {
               for (final barcode in capture.barcodes) {
                 if (barcode.rawValue != null) {
@@ -198,6 +258,7 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen> {
               color: Colors.black54,
               child: const Center(child: CircularProgressIndicator()),
             ),
+          if (cameraOperationFailed) QrCameraErrorView(onRetry: _retryCamera),
         ],
       ),
     );

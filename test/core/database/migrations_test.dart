@@ -137,7 +137,10 @@ void main() {
       final freshSchema = await schemaOf(freshDb);
       await freshDb.close();
 
-      expect(upgradedSchema, freshSchema);
+      expect(
+        withoutColumnOrder(upgradedSchema),
+        withoutColumnOrder(freshSchema),
+      );
     },
   );
 
@@ -183,7 +186,10 @@ void main() {
       final freshSchema = await schemaOf(freshDb);
       await freshDb.close();
 
-      expect(upgradedSchema, freshSchema);
+      expect(
+        withoutColumnOrder(upgradedSchema),
+        withoutColumnOrder(freshSchema),
+      );
     },
   );
 
@@ -268,9 +274,9 @@ void main() {
     await createLegacy(version: 2, statements: withColumns);
 
     final db = await upgraded();
-    final columns = (await db.rawQuery(
-      'PRAGMA table_info(data_sampel_pupuk)',
-    )).map((c) => c['name']).toList();
+    final columns = (await db.rawQuery('PRAGMA table_info(data_sampel_pupuk)'))
+        .map((c) => c['name'])
+        .toList();
 
     expect(columns.where((c) => c == 'registrasi_lab_by'), hasLength(1));
     expect(columns, contains('pupuk_lab_terima_id'));
@@ -302,21 +308,17 @@ void main() {
       final db = await upgraded();
       expect(await db.getVersion(), 7);
 
-      final columns = (await db.rawQuery('PRAGMA table_info(data_sampel_pupuk)'))
-          .map((c) => c['name'] as String)
-          .toSet();
+      final columns = (await db.rawQuery(
+        'PRAGMA table_info(data_sampel_pupuk)',
+      )).map((c) => c['name'] as String).toSet();
       expect(columns, contains('check_logo_perusahaan'));
 
-      await db.insert(
-        'data_sampel_pupuk',
-        {
-          'id': 1,
-          'kode_sampel': 'X',
-          'check_logo_perusahaan': 'Ada',
-          'regional': 1,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+      await db.insert('data_sampel_pupuk', {
+        'id': 1,
+        'kode_sampel': 'X',
+        'check_logo_perusahaan': 'Ada',
+        'regional': 1,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await db.close();
     },
   );

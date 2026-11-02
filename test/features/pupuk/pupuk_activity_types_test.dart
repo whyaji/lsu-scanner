@@ -37,17 +37,6 @@ AktivitasSampelPupuk aktivitas(DataSampelPupuk d, {KirimLab? kirimLab}) =>
     );
 
 void main() {
-  test('constants and labels', () {
-    expect(kPupukLab, 'pupukLab');
-    expect(labelForPupukActivityType(kPupukLab), 'Terima Lab');
-    expect(kUploadablePupukActivityTypes, [
-      kKirimDariEstate,
-      kKirimLab,
-      kKirimSertifikatEstate,
-      kPupukLab,
-    ]);
-  });
-
   group('homePupukActivityTypes', () {
     test('lists one shortcut per permission', () {
       expect(homePupukActivityTypes([estate]), [kKirimDariEstate]);

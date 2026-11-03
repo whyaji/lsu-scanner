@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+
 import '../../../core/constants/app_constants.dart';
 import '../../../widgets/inline_pdf_preview_panel.dart';
 import '../../../core/database/daos/kirim_dari_estate_dao.dart';
@@ -18,6 +19,7 @@ import '../../sample/screens/full_screen_image_preview_screen.dart';
 import '../constants/pupuk_activity_types.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../widgets/feedback/app_dialog.dart';
+import '../../home/providers/home_counts_refresh_provider.dart';
 import '../../../widgets/feedback/app_notice_type.dart';
 
 class SampelPupukActivityDetailScreen extends ConsumerStatefulWidget {
@@ -130,7 +132,8 @@ class _SampelPupukActivityDetailScreenState
       context,
       title: 'Hapus data?',
       message:
-          'Data sampel pupuk akan dihapus dari perangkat dan tidak dapat dipulihkan.',
+          'Data aktivitas akan dihapus dari perangkat dan tidak dapat '
+          'dipulihkan. Data yang sudah diunggah tetap ada di server.',
       confirmLabel: 'Hapus',
       tone: AppDialogTone.destructive,
     );
@@ -149,6 +152,7 @@ class _SampelPupukActivityDetailScreenState
         await _kirimSertifikatEstateDao.delete(widget.id);
         break;
     }
+    ref.read(fertilizerCountsRefreshProvider.notifier).state++;
     if (!mounted) return;
     await _popRoute(true);
   }
@@ -217,7 +221,7 @@ class _SampelPupukActivityDetailScreenState
           actions: [
             IconButton(
               icon: const Icon(Icons.delete),
-              color: Colors.white,
+              color: Theme.of(context).colorScheme.onSurface,
               onPressed: _confirmAndDelete,
               tooltip: 'Hapus',
             ),

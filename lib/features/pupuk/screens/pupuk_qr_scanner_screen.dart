@@ -163,6 +163,41 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen>
       return;
     }
 
+    final pendingDuplicate = switch (widget.activityType) {
+      kKirimDariEstate =>
+        (await ref.read(kirimDariEstateDaoProvider).getPending()).any(
+          (row) =>
+              row.dataSampelPupukId == qrData.id &&
+              row.kodeSampel == qrData.kodeSampel,
+        ),
+      kKirimDariSubStation =>
+        (await ref.read(kirimDariSubStationDaoProvider).getPending()).any(
+          (row) =>
+              row.dataSampelPupukId == qrData.id &&
+              row.kodeSampel == qrData.kodeSampel,
+        ),
+      kKirimLab => (await ref.read(kirimLabDaoProvider).getPending()).any(
+        (row) =>
+            row.dataSampelPupukId == qrData.id &&
+            row.kodeSampel == qrData.kodeSampel,
+      ),
+      kKirimSertifikatEstate =>
+        (await ref.read(kirimSertifikatEstateDaoProvider).getPending()).any(
+          (row) =>
+              row.dataSampelPupukId == qrData.id &&
+              row.kodeSampel == qrData.kodeSampel,
+        ),
+      _ => false,
+    };
+    if (pendingDuplicate) {
+      await _showErrorAndStop(
+        'Data Belum Diunggah',
+        'Sampel ini sudah tersimpan di perangkat untuk aktivitas ini dan belum diunggah. Untuk memindai ulang, hapus data tersebut di Menunggu terlebih dahulu.',
+      );
+      return;
+    }
+    if (!mounted) return;
+
     final permissions = ref.read(authProvider).user?.permissions;
     final reservedPupukLabKodes =
         ref.read(reservedPupukLabKodeProvider).value ?? const <String>{};

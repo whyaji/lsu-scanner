@@ -6,10 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:sampletrack/core/constants/permission_constants.dart';
 import 'package:sampletrack/core/database/daos/data_sampel_pupuk_dao.dart';
+import 'package:sampletrack/core/database/daos/kirim_dari_estate_dao.dart';
 import 'package:sampletrack/core/database/database_providers.dart';
 import 'package:sampletrack/core/database/models/data_sampel_pupuk.dart';
+import 'package:sampletrack/core/database/models/kirim_dari_estate.dart';
 import 'package:sampletrack/features/auth/providers/auth_provider.dart';
 import 'package:sampletrack/features/pupuk/constants/pupuk_activity_types.dart';
+import 'package:sampletrack/features/pupuk/screens/sampel_pupuk_activity_detail_screen.dart';
 import 'package:sampletrack/features/pupuk/screens/pupuk_qr_scanner_screen.dart';
 import 'package:sampletrack/features/scanner/screens/qr_scanner_screen.dart';
 
@@ -182,6 +185,167 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
     expect(camera.running, isFalse);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+  testWidgets('pending activity blocks rescanning until it is deleted', (
+    tester,
+  ) async {
+    final original = MobileScannerPlatform.instance;
+    final camera = _Camera();
+    MobileScannerPlatform.instance = camera;
+    final database = newTestDatabase();
+    final dao = KirimDariEstateDao(database);
+    addTearDown(() async {
+      MobileScannerPlatform.instance = original;
+      await camera.captures.close();
+      await database.close();
+    });
+    late int id;
+    await tester.runAsync(() async {
+      await DataSampelPupukDao(database)
+          .replaceSnapshot([DataSampelPupuk(id: 1, kodeSampel: 'CODE')]);
+      id = await dao.insert(
+        KirimDariEstate(
+          dataSampelPupukId: 1,
+          kodeSampel: 'CODE',
+          tanggalKirimDariEstate: '2026-01-01',
+          status: 'error',
+          createdAt: '2026-01-01',
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(database),
+          authProvider.overrideWith(
+            (ref) => StubAuthNotifier(
+              testUser([PermissionConstants.pupukMobileKirimEstate]),
+            ),
+          ),
+        ],
+        child: testApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PupukQRScannerScreen(
+                    activityType: kKirimDariEstate,
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+          scaffold: false,
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    camera.captures.add(
+      const BarcodeCapture(
+        barcodes: [Barcode(rawValue: '1^supplier^CODE^pupuk^1')],
+      ),
+    );
+    for (
+      var i = 0;
+      i < 30 && find.text('Data Belum Diunggah').evaluate().isEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.text('Data Belum Diunggah'), findsOneWidget);
+    expect(
+      find.textContaining('hapus data tersebut di Menunggu'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => dao.delete(id));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    camera.captures.add(
+      const BarcodeCapture(
+        barcodes: [Barcode(rawValue: '1^supplier^CODE^pupuk^1')],
+      ),
+    );
+    for (
+      var i = 0;
+      i < 30 && find.byType(PupukQRScannerScreen).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    expect(find.text('Data Belum Diunggah'), findsNothing);
+    expect(find.byType(PupukQRScannerScreen), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
+  testWidgets('activity detail deletes its pending record', (tester) async {
+    final database = newTestDatabase();
+    final dao = KirimDariEstateDao(database);
+    addTearDown(database.close);
+    late int id;
+    await tester.runAsync(() async {
+      id = await dao.insert(
+        KirimDariEstate(
+          dataSampelPupukId: 1,
+          kodeSampel: 'CODE',
+          tanggalKirimDariEstate: '2026-01-01',
+          createdAt: '2026-01-01',
+        ),
+      );
+    });
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(database)],
+        child: testApp(
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SampelPupukActivityDetailScreen(
+                    activityType: kKirimDariEstate,
+                    id: id,
+                  ),
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+          scaffold: false,
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    for (var i = 0; i < 30 && find.byTooltip('Hapus').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Hapus'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hapus'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus').last);
+    for (var i = 0; i < 30 && find.text('open').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    final row = await tester.runAsync(() => dao.getById(id));
+    expect(row, isNull);
+    expect(find.text('open'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

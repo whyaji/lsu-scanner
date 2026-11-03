@@ -21,6 +21,8 @@
 
 ### Fixed
 
+- Fertilizer scans identify pending local duplicates and explain how to remove them before rescanning.
+- Fertilizer history deletion is visible on activity details and is available for uploaded lab receipts.
 - Pupuk Lab-only users no longer require regional selection.
 - Local receipt retries distinguish permanent validation failures from retryable network failures.
 - Deprecated Flutter color and form-field APIs were removed.

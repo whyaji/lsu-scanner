@@ -103,7 +103,7 @@ class PupukLabScanResolver {
         return PupukLabScanRejected(
           PupukLabScanProblem.reservedLocally,
           'Sampel sudah ada di penerimaan lain',
-          '$kode sudah masuk penerimaan lain di perangkat ini. Hapus penerimaan itu bila salah.',
+          '$kode sudah tersimpan dalam penerimaan lain di perangkat. Jika belum diunggah, hapus data di Menunggu untuk memindai ulang. Jika sudah diunggah, sinkronkan data.',
         );
       case PupukLabEligibility.eligible:
         break;
@@ -134,11 +134,17 @@ class PupukLabScanResolver {
   }) async {
     for (final record in await _dao.getAll()) {
       final parent = record.kodeSampel;
-      final matches = pupukTrackingContainsCode(record, kode) ||
+      final matches =
+          pupukTrackingContainsCode(record, kode) ||
           parent == kode ||
-          (parent != null && parent.contains('ABCD') &&
-              const ['A', 'B', 'C', 'D']
-                  .any((letter) => parent.replaceFirst('ABCD', letter) == kode));
+          (parent != null &&
+              parent.contains('ABCD') &&
+              const [
+                'A',
+                'B',
+                'C',
+                'D',
+              ].any((letter) => parent.replaceFirst('ABCD', letter) == kode));
       if (matches) {
         return resolve(
           '${record.id}^^$kode^^',
@@ -152,7 +158,7 @@ class PupukLabScanResolver {
       return PupukLabScanRejected(
         PupukLabScanProblem.reservedLocally,
         'Sampel sudah ada di penerimaan lain',
-        '$kode sudah masuk penerimaan lain di perangkat ini.',
+        '$kode sudah tersimpan dalam penerimaan lain di perangkat. Jika belum diunggah, hapus data di Menunggu untuk memindai ulang. Jika sudah diunggah, sinkronkan data.',
       );
     }
     return null;

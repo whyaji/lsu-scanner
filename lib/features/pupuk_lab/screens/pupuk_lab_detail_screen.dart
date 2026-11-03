@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/display/app_error_state.dart';
 import '../../../widgets/display/app_key_value_list.dart';
@@ -49,8 +51,9 @@ class PupukLabDetailScreen extends ConsumerWidget {
     final ok = await AppDialog.confirm(
       context,
       title: 'Hapus penerimaan?',
-      message:
-          'Data di perangkat ini hilang dan tidak pernah dikirim ke SmartLab. Sampelnya bisa diterima ulang.',
+      message: row.isUploaded
+          ? 'Riwayat penerimaan akan dihapus dari perangkat. Data yang sudah dikirim tetap ada di server.'
+          : 'Data di perangkat ini hilang dan tidak pernah dikirim ke SmartLab. Sampelnya bisa diterima ulang.',
       confirmLabel: 'Hapus penerimaan',
       tone: AppDialogTone.destructive,
     );
@@ -96,14 +99,16 @@ class PupukLabDetailScreen extends ConsumerWidget {
         }
         return AppPage(
           title: 'Penerimaan lab',
-          bottomBar: row.isUploaded
-              ? null
-              : AppStickyActionBar(
-                  primaryLabel: 'Ubah penerimaan',
-                  onPrimary: () => _edit(context, ref, row),
-                  secondaryLabel: 'Hapus penerimaan',
-                  onSecondary: () => _delete(context, ref, row),
-                ),
+          bottomBar: AppStickyActionBar(
+            primaryLabel: row.isUploaded ? 'Hapus riwayat' : 'Ubah penerimaan',
+            onPrimary: row.isUploaded
+                ? () => _delete(context, ref, row)
+                : () => _edit(context, ref, row),
+            secondaryLabel: row.isUploaded ? null : 'Hapus penerimaan',
+            onSecondary: row.isUploaded
+                ? null
+                : () => _delete(context, ref, row),
+          ),
           body: _Body(row: row, master: master),
         );
       },
@@ -129,7 +134,10 @@ class _Body extends StatelessWidget {
             title: 'Sampel (${row.samples.length})',
             children: [
               for (final sample in row.samples)
-                Text(sample.kodeSampel, style: Theme.of(context).textTheme.bodyLarge),
+                Text(
+                  sample.kodeSampel,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
             ],
           ),
         ],

@@ -1,4 +1,3 @@
-import 'pupuk_lab_form.dart';
 import 'pupuk_lab_sample.dart';
 
 /// `pupukLab[]` entry of `POST /data-sampel-pupuk/upload`.
@@ -6,26 +5,20 @@ class PupukLabUploadItem {
   const PupukLabUploadItem({
     required this.id,
     required this.clientUuid,
-    required this.noSurat,
+    required this.receivedAt,
     required this.samples,
-    required this.form,
-    required this.fotoPaths,
   });
 
   final int id;
   final String clientUuid;
-  final String noSurat;
+  final String receivedAt;
   final List<PupukLabSample> samples;
-  final PupukLabForm form;
-  final List<String> fotoPaths;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'clientUuid': clientUuid,
-    'noSurat': noSurat,
+    'receivedAt': receivedAt,
     'samples': samples.map((e) => e.toJson()).toList(),
-    'form': form.toJson(),
-    'fotoPaths': fotoPaths,
   };
 }
 
@@ -39,9 +32,9 @@ class PupukLabUploadSuccess {
   });
 
   final int id;
-  final String kodeTrack;
-  final String nomorLab;
-  final int nomorKupa;
+  final String? kodeTrack;
+  final String? nomorLab;
+  final int? nomorKupa;
 
   /// The server already had this `clientUuid` (an earlier attempt succeeded).
   final bool duplicate;
@@ -49,9 +42,9 @@ class PupukLabUploadSuccess {
   factory PupukLabUploadSuccess.fromJson(Map<String, dynamic> json) =>
       PupukLabUploadSuccess(
         id: (json['id'] as num).toInt(),
-        kodeTrack: json['kodeTrack'] as String? ?? '',
-        nomorLab: json['nomorLab'] as String? ?? '',
-        nomorKupa: (json['nomorKupa'] as num?)?.toInt() ?? 0,
+        kodeTrack: json['kodeTrack'] as String?,
+        nomorLab: json['nomorLab'] as String?,
+        nomorKupa: (json['nomorKupa'] as num?)?.toInt(),
         duplicate: json['duplicate'] as bool? ?? false,
       );
 }

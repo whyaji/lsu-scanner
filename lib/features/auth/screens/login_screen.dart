@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/app_footer.dart';
@@ -43,7 +44,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           title: 'Masuk gagal',
           message:
               ref.read(authProvider).error ??
-              'Nama pengguna atau kata sandi tidak valid.',
+              'Email atau kata sandi tidak valid.',
         );
       }
     }
@@ -101,14 +102,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                   AppTextField(
                     controller: _usernameController,
-                    label: 'Nama pengguna',
+                    label: 'Email',
                     required: true,
                     prefixIcon: Icons.person,
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
                     validator: (value) {
                       if (value == null || value.isEmpty) {
-                        return 'Masukkan nama pengguna Anda';
+                        return 'Masukkan email Anda';
                       }
                       return null;
                     },

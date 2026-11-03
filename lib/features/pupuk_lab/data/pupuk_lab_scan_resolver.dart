@@ -110,18 +110,6 @@ class PupukLabScanResolver {
     }
 
     final sampleNoSurat = pupukSampleNoSurat(data, kode);
-    final current = noSurat.trim();
-    if (current.isNotEmpty &&
-        sampleNoSurat != null &&
-        sampleNoSurat != current) {
-      return PupukLabScanRejected(
-        PupukLabScanProblem.noSuratMismatch,
-        'No. surat berbeda',
-        '$kode memakai no. surat $sampleNoSurat, sedangkan penerimaan ini '
-            'memakai $current. Satu penerimaan hanya boleh satu no. surat. '
-            'Simpan penerimaan ini dulu, lalu buat penerimaan baru untuk sampel tersebut.',
-      );
-    }
 
     final record = data!;
     return PupukLabScanAccepted(
@@ -139,22 +127,35 @@ class PupukLabScanResolver {
     );
   }
 
-  /// Whether [kode] is a code of a record already on this device. A manual
-  /// code must not collide with one: SmartLab would end up with two rows for
-  /// the same sample. Parent codes with `ABCD` stand for four individual codes.
-  Future<bool> isSystemKode(String kode) async {
-    final target = kode.trim();
+  Future<PupukLabScanResult?> resolveManual(
+    String kode, {
+    required Set<String> existingKodes,
+    required Set<String> reservedKodes,
+  }) async {
     for (final record in await _dao.getAll()) {
       final parent = record.kodeSampel;
-      if (parent == null) continue;
-      if (parent == target) return true;
-      if (parent.contains('ABCD')) {
-        for (final letter in const ['A', 'B', 'C', 'D']) {
-          if (parent.replaceFirst('ABCD', letter) == target) return true;
-        }
+      final matches = pupukTrackingContainsCode(record, kode) ||
+          parent == kode ||
+          (parent != null && parent.contains('ABCD') &&
+              const ['A', 'B', 'C', 'D']
+                  .any((letter) => parent.replaceFirst('ABCD', letter) == kode));
+      if (matches) {
+        return resolve(
+          '${record.id}^^$kode^^',
+          existingKodes: existingKodes,
+          noSurat: '',
+          reservedKodes: reservedKodes,
+        );
       }
     }
-    return false;
+    if (reservedKodes.contains(kode)) {
+      return PupukLabScanRejected(
+        PupukLabScanProblem.reservedLocally,
+        'Sampel sudah ada di penerimaan lain',
+        '$kode sudah masuk penerimaan lain di perangkat ini.',
+      );
+    }
+    return null;
   }
 
   /// Display data for samples of a saved receipt that is being edited.

@@ -52,6 +52,9 @@ List<dynamic>? _trackingEntry(DataSampelPupuk? data, String kode) {
   }
   return null;
 }
+bool pupukTrackingContainsCode(DataSampelPupuk data, String kode) =>
+    _trackingEntry(data, kode) != null;
+
 
 bool _isSet(Object? value) => value is String && value.isNotEmpty;
 

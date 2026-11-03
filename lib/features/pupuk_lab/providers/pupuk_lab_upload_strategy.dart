@@ -5,8 +5,7 @@ import '../../pupuk/providers/upload/pupuk_upload_strategy.dart';
 import '../data/pupuk_lab_dao.dart';
 import '../models/pupuk_lab.dart';
 
-/// Terima Lab receipts: each row uploads its own photos (1 to 5) one by one,
-/// then travels as one `pupukLab[]` item keyed by its `clientUuid`.
+/// Upload existing full-form receipts separately from code-only receipts.
 class PupukLabUploadStrategy extends PupukUploadStrategy<PupukLab> {
   PupukLabUploadStrategy(this._dao, this._uploadApi);
 
@@ -25,27 +24,37 @@ class PupukLabUploadStrategy extends PupukUploadStrategy<PupukLab> {
   int idOf(PupukLab row) => row.id!;
 
   @override
-  String labelOf(PupukLab row) => row.noSurat;
+  String labelOf(PupukLab row) =>
+      row.samples.isEmpty ? 'Terima Lab' : row.samples.first.kodeSampel;
 
   @override
-  List<String> localFiles(List<PupukLab> group) =>
-      group.first.fotoPaths.where((p) => p.trim().isNotEmpty).toList();
+  List<String> localFiles(List<PupukLab> group) => group.first.isLegacy
+      ? group.first.fotoPaths.where((path) => path.trim().isNotEmpty).toList()
+      : const [];
 
   @override
   Future<String?> uploadFile(List<PupukLab> group, String path) async {
-    final res = await _uploadApi.uploadPhotoPupukLab(
+    final result = await _uploadApi.uploadPhotoPupukLab(
       clientUuid: group.first.clientUuid,
       filePath: path,
     );
-    if (res.success && res.data != null && res.data!.isNotEmpty) {
-      return res.data;
-    }
-    return null;
+    return result.success && result.data != null && result.data!.isNotEmpty
+        ? result.data
+        : null;
   }
 
   @override
   Map<String, dynamic> buildItem(PupukLab row, List<String> serverFiles) =>
-      row.toUploadItem(serverFiles).toJson();
+      row.isLegacy
+          ? {
+              'id': row.id!,
+              'clientUuid': row.clientUuid,
+              'noSurat': row.noSurat,
+              'samples': row.samples.map((sample) => sample.toJson()).toList(),
+              'form': row.form.toJson(),
+              'fotoPaths': serverFiles,
+            }
+          : row.toUploadItem(serverFiles).toJson();
 
   @override
   Future<void> markPhotoFailure(PupukLab row) =>

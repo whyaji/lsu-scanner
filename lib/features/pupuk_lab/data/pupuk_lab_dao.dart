@@ -52,9 +52,9 @@ class PupukLabDao extends StatusTable<PupukLab> {
 
   Future<int> markUploaded(
     int id, {
-    required String kodeTrack,
-    required String nomorLab,
-    required int nomorKupa,
+    required String? kodeTrack,
+    required String? nomorLab,
+    required int? nomorKupa,
   }) async {
     final db = await appDatabase.database;
     return db.update(

@@ -14,9 +14,8 @@ import '../../models/pupuk_lab_draft.dart';
 import '../../providers/pupuk_lab_draft_notifier.dart';
 import '../../screens/pupuk_lab_scan_screen.dart';
 import '../pupuk_lab_manual_sheet.dart';
-import '../pupuk_lab_text_field.dart';
 
-/// Step 1: which samples and which no. surat this receipt covers.
+/// Codes collected for this receipt.
 class PupukLabSamplesStep extends ConsumerWidget {
   const PupukLabSamplesStep({super.key, required this.errors});
 
@@ -34,7 +33,7 @@ class PupukLabSamplesStep extends ConsumerWidget {
     final ok = await AppDialog.confirm(
       context,
       title: 'Hapus ${sample.kode}?',
-      message: 'Sampel ini keluar dari penerimaan dan dari parameter uji.',
+      message: 'Sampel ini keluar dari penerimaan.',
       confirmLabel: 'Hapus sampel',
       tone: AppDialogTone.destructive,
     );
@@ -51,22 +50,6 @@ class PupukLabSamplesStep extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppFormSection(
-          title: 'No. surat',
-          description:
-              'Satu penerimaan memakai satu no. surat. Terisi dari sampel pertama yang dipindai.',
-          children: [
-            PupukLabTextField(
-              label: 'No. surat',
-              value: draft.noSurat,
-              required: true,
-              errorText: errors['noSurat'],
-              textCapitalization: TextCapitalization.characters,
-              onChanged: (v) => notifier.patch((d) => d.copyWith(noSurat: v)),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sectionGap),
         AppFormSection(
           title: samples.isEmpty ? 'Sampel' : 'Sampel (${samples.length})',
           children: [
@@ -102,8 +85,7 @@ class PupukLabSamplesStep extends ConsumerWidget {
               const AppEmptyState(
                 icon: Icons.qr_code_2_rounded,
                 title: 'Belum ada sampel',
-                message:
-                    'Pindai label QR tiap sampel. Sampel yang belum ada di SampleTrack bisa diketik manual.',
+                message: 'Pindai label QR atau ketik kode sampel.',
               )
             else ...[
               for (final sample in samples)
@@ -113,7 +95,7 @@ class PupukLabSamplesStep extends ConsumerWidget {
                 ),
               if (manualCount > 0)
                 Text(
-                  '$manualCount kode manual ikut dikirim ke SmartLab, tetapi tidak mengubah data SampleTrack.',
+                  '$manualCount kode belum dikenal akan diperiksa saat unggah.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
@@ -133,11 +115,6 @@ class _SampleTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final details = [
-      if (sample.supplier != null) sample.supplier!,
-      if (sample.jenisPupuk != null) sample.jenisPupuk!,
-      if (sample.qtyKg != null) '${sample.qtyKg} kg',
-    ].join(' · ');
     return AppCard(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -157,8 +134,6 @@ class _SampleTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                if (details.isNotEmpty)
-                  Text(details, style: theme.textTheme.bodySmall),
                 if (sample.isManual) ...[
                   const SizedBox(height: AppSpacing.xs),
                   const AppStatusChip(

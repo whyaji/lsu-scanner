@@ -48,7 +48,7 @@ class PupukLabDetailScreen extends ConsumerWidget {
   ) async {
     final ok = await AppDialog.confirm(
       context,
-      title: 'Hapus penerimaan ${row.noSurat}?',
+      title: 'Hapus penerimaan?',
       message:
           'Data di perangkat ini hilang dan tidak pernah dikirim ke SmartLab. Sampelnya bisa diterima ulang.',
       confirmLabel: 'Hapus penerimaan',
@@ -119,6 +119,22 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (row.noSurat.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _StatusBanner(row: row),
+          const SizedBox(height: AppSpacing.sectionGap),
+          AppFormSection(
+            title: 'Sampel (${row.samples.length})',
+            children: [
+              for (final sample in row.samples)
+                Text(sample.kodeSampel, style: Theme.of(context).textTheme.bodyLarge),
+            ],
+          ),
+        ],
+      );
+    }
     final form = row.form;
     final date = DateFormat('d MMMM y', 'id');
     final terima = DateTime.tryParse(form.tanggalTerima);

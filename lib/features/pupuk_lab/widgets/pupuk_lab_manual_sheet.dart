@@ -15,8 +15,10 @@ String pupukLabManualMessage(PupukLabManualResult result) => switch (result) {
   PupukLabManualResult.tooLong =>
     'Kode sampel maksimal $kPupukLabKodeMax karakter.',
   PupukLabManualResult.duplicate => 'Kode ini sudah ada di penerimaan.',
-  PupukLabManualResult.isSystemSample =>
-    'Kode ini sudah terdaftar di SampleTrack. Pindai labelnya agar tidak tercatat dua kali.',
+  PupukLabManualResult.notSentToLab => 'Sampel belum tercatat dikirim ke lab.',
+  PupukLabManualResult.alreadyReceived => 'Sampel sudah diterima di lab.',
+  PupukLabManualResult.reservedLocally => 'Kode sudah ada di penerimaan lain.',
+  PupukLabManualResult.notFound => 'Data sampel tidak ditemukan. Sinkronkan dan coba lagi.',
 };
 
 /// Asks for one code. [submit] returns the draft's verdict; the sheet closes
@@ -69,8 +71,10 @@ class _ManualFormState extends State<_ManualForm> {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
         AppSpacing.md,
         0,
         AppSpacing.md,
@@ -81,7 +85,7 @@ class _ManualFormState extends State<_ManualForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Untuk sampel yang belum ada di SampleTrack tetapi tetap perlu masuk SmartLab.',
+            'Ketik kode sampel yang diterima. Kode yang belum dikenal tetap dapat ditambahkan.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
@@ -109,6 +113,7 @@ class _ManualFormState extends State<_ManualForm> {
             fullWidth: true,
           ),
         ],
+        ),
       ),
     );
   }

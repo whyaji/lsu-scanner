@@ -12,6 +12,7 @@
 
 ### Changed
 
+- Terima Lab captures QR and typed sample codes offline without SmartLab master data; SmartLab drafts are completed in SmartLab.
 - Fertilizer lab receipts now forward through SampleTrack to SmartLab.
 - Feedback uses dialogs, banners, and toasts instead of SnackBar.
 - Login and fertilizer home screens use the shared design-system widgets.

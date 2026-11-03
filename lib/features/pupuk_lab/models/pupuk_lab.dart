@@ -49,7 +49,10 @@ class PupukLab {
 
   bool get isUploaded => status == AppConstants.statusUploaded;
 
-  bool get needsEdit => status == AppConstants.statusError && !errorRetryable;
+  bool get needsEdit => status == AppConstants.statusError &&
+      (!errorRetryable || isLegacy);
+
+  bool get isLegacy => noSurat.trim().isNotEmpty;
 
   List<String> get kodeSampel => samples.map((s) => s.kodeSampel).toList();
 
@@ -97,16 +100,13 @@ class PupukLab {
     'error_retryable': errorRetryable ? 1 : 0,
   };
 
-  /// Upload payload entry. [serverFotoPaths] are the `/protected/...` paths
-  /// returned by the photo endpoint, not the local files.
+  /// Upload only the receipt timestamp and sample codes.
   PupukLabUploadItem toUploadItem(List<String> serverFotoPaths) {
     return PupukLabUploadItem(
       id: id!,
       clientUuid: clientUuid,
-      noSurat: noSurat,
+      receivedAt: DateTime.parse(createdAt).toUtc().toIso8601String(),
       samples: samples,
-      form: form,
-      fotoPaths: serverFotoPaths,
     );
   }
 }

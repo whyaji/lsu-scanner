@@ -258,13 +258,13 @@ class _UploadSampelPupukScreenState
                       _pendingPupukLab,
                       (row) => row.id!,
                       (row) => _PendingRow(
-                        kodeSampel: 'Terima Lab ${row.noSurat}',
+                        kodeSampel: row.samples.isEmpty ? 'Terima Lab' : row.samples.first.kodeSampel,
                         dateText: row.createdAt,
                         status: row.status,
                         errorMessage: row.errorMessage,
                         extraLine: row.needsEdit
                             ? '${row.samples.length} sampel. Ubah penerimaan sebelum diunggah lagi.'
-                            : '${row.samples.length} sampel, ${row.fotoPaths.length} foto',
+                            : '${row.samples.length} sampel',
                       ),
                     ),
                     if (_totalPending > 0)

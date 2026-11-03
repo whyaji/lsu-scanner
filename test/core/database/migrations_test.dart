@@ -105,7 +105,7 @@ void main() {
     expect(kDatabaseVersion, 7);
   });
 
-  test('fresh install creates v7 tables and no legacy tables', () async {
+  test('fresh install creates current tables and no legacy tables', () async {
     final db = await fresh();
     final schema = await schemaOf(db);
 

@@ -17,7 +17,10 @@ enum PupukLabManualResult {
   tooShort,
   tooLong,
   duplicate,
-  isSystemSample,
+  notSentToLab,
+  alreadyReceived,
+  reservedLocally,
+  notFound,
 }
 
 /// Raised by [PupukLabDraftNotifier.save] when the draft breaks a rule. The
@@ -58,19 +61,11 @@ class PupukLabDraftNotifier extends Notifier<PupukLabDraft> {
 
   // Samples
 
-  /// Adds a scanned sample. The first sample with a no. surat sets the
-  /// receipt's no. surat while it is still empty.
   void addScanned(PupukLabDraftSample sample, {String? noSurat}) {
     final draft = state;
     if (draft.kodes.contains(sample.kode)) return;
     state = draft.copyWith(
       samples: [...draft.samples, sample],
-      noSurat: draft.noSurat.trim().isEmpty && noSurat != null
-          ? noSurat
-          : draft.noSurat,
-      jenisPupuk: draft.jenisPupuk.trim().isEmpty
-          ? sample.jenisPupuk ?? ''
-          : draft.jenisPupuk,
       parameters: _withNewKode(draft, sample.kode),
     );
   }
@@ -81,8 +76,23 @@ class PupukLabDraftNotifier extends Notifier<PupukLabDraft> {
     if (kode.length < kPupukLabKodeMin) return PupukLabManualResult.tooShort;
     if (kode.length > kPupukLabKodeMax) return PupukLabManualResult.tooLong;
     if (state.kodes.contains(kode)) return PupukLabManualResult.duplicate;
-    if (await ref.read(pupukLabScanResolverProvider).isSystemKode(kode)) {
-      return PupukLabManualResult.isSystemSample;
+    final reserved = await ref.read(pupukLabDaoProvider)
+        .getReservedKodeSampel(excludingId: state.editingId);
+    final result = await ref.read(pupukLabScanResolverProvider).resolveManual(
+      kode, existingKodes: state.kodes.toSet(), reservedKodes: reserved,
+    );
+    if (result is PupukLabScanAccepted) {
+      addScanned(result.sample);
+      return PupukLabManualResult.added;
+    }
+    if (result is PupukLabScanRejected) {
+      return switch (result.problem) {
+        PupukLabScanProblem.notSentToLab => PupukLabManualResult.notSentToLab,
+        PupukLabScanProblem.alreadyReceived => PupukLabManualResult.alreadyReceived,
+        PupukLabScanProblem.reservedLocally => PupukLabManualResult.reservedLocally,
+        PupukLabScanProblem.duplicate => PupukLabManualResult.duplicate,
+        _ => PupukLabManualResult.notFound,
+      };
     }
     final draft = state;
     if (draft.kodes.contains(kode)) return PupukLabManualResult.duplicate;
@@ -210,11 +220,23 @@ class PupukLabDraftNotifier extends Notifier<PupukLabDraft> {
 
   /// Stores the receipt on the device. Returns the saved row.
   Future<PupukLab> save(PupukLabMaster? master) async {
-    final validation = state.validate(master);
-    if (!validation.isValid) throw PupukLabInvalidException(validation);
+    if (state.samples.isEmpty) {
+      throw StateError('Tambahkan setidaknya satu sampel.');
+    }
 
     final dao = ref.read(pupukLabDaoProvider);
-    final receipt = state.toReceipt(newClientUuid: const Uuid().v4());
+    final draftReceipt = state.toReceipt(newClientUuid: const Uuid().v4());
+    final previous = draftReceipt.id == null
+        ? null : await dao.getById(draftReceipt.id!);
+    final receipt = previous == null ? draftReceipt : PupukLab(
+      id: previous.id,
+      clientUuid: previous.clientUuid,
+      noSurat: previous.noSurat,
+      samples: draftReceipt.samples,
+      form: previous.form,
+      fotoPaths: previous.fotoPaths,
+      createdAt: previous.createdAt,
+    );
     final PupukLab saved;
     if (receipt.id == null) {
       final id = await dao.insert(receipt);
@@ -231,12 +253,6 @@ class PupukLabDraftNotifier extends Notifier<PupukLabDraft> {
       await dao.updateDraft(receipt);
       saved = receipt;
     }
-    await ref
-        .read(formCompletionSuggestionsDaoProvider)
-        .saveValues(
-          emails: [...receipt.form.emailTo, ...receipt.form.emailCc],
-          whatsappNumbers: receipt.form.noHp,
-        );
     ref.invalidate(reservedPupukLabKodeProvider);
     ref.read(fertilizerCountsRefreshProvider.notifier).state++;
     state = state.copyWith(dirty: false);

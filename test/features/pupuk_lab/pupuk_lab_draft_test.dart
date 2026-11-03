@@ -6,7 +6,6 @@ import 'package:sampletrack/core/database/app_database.dart';
 import 'package:sampletrack/core/database/daos/data_sampel_pupuk_dao.dart';
 import 'package:sampletrack/core/database/database_providers.dart';
 import 'package:sampletrack/core/database/models/data_sampel_pupuk.dart';
-import 'package:sampletrack/core/database/models/form_completion_suggestion.dart';
 import 'package:sampletrack/features/pupuk_lab/data/pupuk_lab_scan_resolver.dart';
 import 'package:sampletrack/features/pupuk_lab/models/pupuk_lab_contact.dart';
 import 'package:sampletrack/features/pupuk_lab/models/pupuk_lab_draft.dart';
@@ -321,7 +320,7 @@ void main() {
     });
 
     test(
-      'the first scanned sample sets no. surat and jenis pupuk, later ones do not',
+      'scans add codes without deriving form values',
       () {
         notifier.addScanned(
           scanned(5, 'W-001', jenis: 'NPK 13'),
@@ -332,8 +331,8 @@ void main() {
           noSurat: 'SRS/001',
         );
 
-        expect(read().noSurat, 'SRS/001');
-        expect(read().jenisPupuk, 'NPK 13');
+        expect(read().noSurat, isEmpty);
+        expect(read().jenisPupuk, isEmpty);
         expect(read().kodes, ['W-001', 'W-002']);
         expect(read().dirty, isTrue);
       },
@@ -373,20 +372,22 @@ void main() {
     });
 
     test(
-      'a manual code that is already a SampleTrack sample is refused',
+      'known typed codes respect eligibility and resolve to SampleTrack',
       () async {
         await DataSampelPupukDao(db).replaceSnapshot([
-          DataSampelPupuk(id: 9, kodeSampel: 'NBE/NPK/ABCD/01'),
+          DataSampelPupuk(id: 9, kodeSampel: 'NBE/NPK/ABCD/01', tanggalKirimLab: '2026-10-06'),
         ]);
 
         expect(
           await notifier.addManual('NBE/NPK/C/01'),
-          PupukLabManualResult.isSystemSample,
+          PupukLabManualResult.added,
         );
         expect(
           await notifier.addManual('NBE/NPK/ABCD/01'),
-          PupukLabManualResult.isSystemSample,
+          PupukLabManualResult.added,
         );
+        expect(read().samples.first.sample.dataSampelPupukId, 9);
+        expect(read().samples.first.isManual, isFalse);
         expect(
           await notifier.addManual('NBE/NPK/E/01'),
           PupukLabManualResult.added,
@@ -464,7 +465,7 @@ void main() {
     test('save rejects an invalid draft', () async {
       await expectLater(
         notifier.save(sampleMaster()),
-        throwsA(isA<PupukLabInvalidException>()),
+        throwsA(isA<StateError>()),
       );
       expect(await container.read(pupukLabDaoProvider).getAll(), isEmpty);
     });
@@ -487,15 +488,6 @@ void main() {
           'W-001',
           'W-002',
         });
-        final savedSuggestions = await container
-            .read(formCompletionSuggestionsDaoProvider)
-            .getAll();
-        expect(
-          savedSuggestions
-              .where((item) => item.type == FormCompletionSuggestionType.email)
-              .map((item) => item.value),
-          containsAll(['pelanggan@example.com', 'cs.labcbi@citraborneo.co.id']),
-        );
       },
     );
 
@@ -527,7 +519,7 @@ void main() {
 
         final after = (await dao.getById(id))!;
         expect(after.clientUuid, 'uuid-keep');
-        expect(after.form.tujuan, 'Tujuan baru');
+        expect(after.form.tujuan, stored.form.tujuan);
         expect(after.status, 'not_uploaded');
         expect(after.needsEdit, isFalse);
         expect(await dao.getAll(), hasLength(1));
@@ -648,14 +640,11 @@ void main() {
     });
 
     test(
-      'a different no. surat than the receipt is refused and names both',
+      'samples with different surat numbers are accepted together',
       () async {
         final result = await scan(qr(2, 'W-2'), noSurat: 'SRS/001');
 
-        final rejected = result as PupukLabScanRejected;
-        expect(rejected.problem, PupukLabScanProblem.noSuratMismatch);
-        expect(rejected.message, contains('SRS/002'));
-        expect(rejected.message, contains('SRS/001'));
+        expect(result, isA<PupukLabScanAccepted>());
       },
     );
 

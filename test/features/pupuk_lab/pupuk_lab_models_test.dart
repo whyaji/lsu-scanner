@@ -25,8 +25,8 @@ void main() {
     expect(PupukLab.fromJson(samplePupukLab().toJson()).fotoPaths, isEmpty);
   });
 
-  test('upload item carries server photo paths, not local files', () {
-    final row = samplePupukLab(id: 4, fotoPaths: const ['/local.jpg']);
+  test('upload item carries only receipt time and codes', () {
+    final row = samplePupukLab(id: 4, noSurat: '', fotoPaths: const ['/local.jpg']);
     final json = row.toUploadItem(const [
       '/protected/pupuk-lab/x-1.jpg',
     ]).toJson();
@@ -34,14 +34,12 @@ void main() {
     expect(json.keys.toSet(), {
       'id',
       'clientUuid',
-      'noSurat',
+      'receivedAt',
       'samples',
-      'form',
-      'fotoPaths',
     });
     expect(json['id'], 4);
     expect(json['clientUuid'], row.clientUuid);
-    expect(json['fotoPaths'], ['/protected/pupuk-lab/x-1.jpg']);
+    expect(json['receivedAt'], DateTime.parse(row.createdAt).toUtc().toIso8601String());
     expect((json['samples'] as List).first, {
       'dataSampelPupukId': 5,
       'kodeSampel': 'W-001',

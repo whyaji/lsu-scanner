@@ -187,10 +187,8 @@ void main() {
       final pupukLabItem = (json[kPupukLab] as List).single as Map;
       expect(pupukLabItem['id'], labId);
       expect(pupukLabItem['clientUuid'], 'uuid-1');
-      expect(pupukLabItem['fotoPaths'], [
-        '/protected/pupuk-lab/uuid-1-a.jpg',
-        '/protected/pupuk-lab/uuid-1-b.jpg',
-      ]);
+      expect(pupukLabItem['noSurat'], 'SRS/001');
+      expect(pupukLabItem['fotoPaths'], ['/protected/pupuk-lab/uuid-1-a.jpg', '/protected/pupuk-lab/uuid-1-b.jpg']);
       expect(pupukLabItem['form'], isA<Map>());
 
       expect(await estateDao.getPending(), isEmpty);
@@ -266,8 +264,8 @@ void main() {
 
       final pupukLabFailures = outcome.byType[kPupukLab]!.failures;
       expect(
-        {for (final f in pupukLabFailures) f.label: f.retryable},
-        {'SRS/PERM': false, 'SRS/TEMP': true},
+        {for (final f in pupukLabFailures) f.id: f.retryable},
+        {permanent: false, transient: true},
       );
 
       expect((await labDao.getById(badLab))!.status, AppConstants.statusError);
@@ -292,7 +290,7 @@ void main() {
       expect(
         await pupukLabDao.getPending(),
         hasLength(2),
-        reason: 'failed receipts are retried by the next upload',
+        reason: 'failed receipts remain available locally',
       );
     },
   );
@@ -348,7 +346,7 @@ void main() {
   );
 
   test('a retryable failure is sent again by the next upload', () async {
-    final id = await addPupukLab('uuid-temp');
+    final id = await addPupukLab('uuid-temp', noSurat: '');
     api.respond = (_) => ok({
       kPupukLab: {
         'success': [],
@@ -367,6 +365,19 @@ void main() {
     api.uploadCalls = 0;
     await pipeline.run();
     expect(api.uploadCalls, 1);
+  });
+
+  test('legacy retryable errors require an explicit edit before retry', () async {
+    final id = await addPupukLab('legacy-error', fotos: ['/local/a.jpg']);
+    await pupukLabDao.markFailed(id, 'Hasil sebelumnya tidak diketahui', retryable: true);
+    final before = (await pupukLabDao.getById(id))!;
+    expect(before.needsEdit, isTrue);
+    await pipeline.run();
+    expect(api.uploadCalls, 0);
+    final after = (await pupukLabDao.getById(id))!;
+    expect(after.errorMessage, before.errorMessage);
+    expect(after.errorRetryable, isTrue);
+    expect(after.fotoPaths, before.fotoPaths);
   });
 
   test('a server duplicate counts as uploaded', () async {
@@ -469,7 +480,7 @@ void main() {
     },
   );
 
-  test('a Terima Lab photo failure marks only that receipt', () async {
+  test('a legacy photo failure marks only that receipt', () async {
     final broken = await addPupukLab(
       'uuid-broken',
       fotos: ['/local/ok.jpg', '/local/bad.jpg'],
@@ -481,18 +492,9 @@ void main() {
     final outcome = await pipeline.run();
 
     expect(outcome.uploaded, 1);
-    expect(
-      (await pupukLabDao.getById(broken))!.status,
-      AppConstants.statusError,
-    );
-    expect(
-      (await pupukLabDao.getById(broken))!.errorMessage,
-      'Gagal mengunggah foto',
-    );
-    expect(
-      (await pupukLabDao.getById(clean))!.status,
-      AppConstants.statusUploaded,
-    );
+    expect((await pupukLabDao.getById(broken))!.status, AppConstants.statusError);
+    expect((await pupukLabDao.getById(broken))!.fotoPaths, ['/local/ok.jpg', '/local/bad.jpg']);
+    expect((await pupukLabDao.getById(clean))!.status, AppConstants.statusUploaded);
     expect((api.lastPayload!.toJson()[kPupukLab] as List), hasLength(1));
   });
 

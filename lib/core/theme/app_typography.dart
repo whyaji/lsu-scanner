@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Typography helpers using theme text styles.
 /// Prefer Theme.of(context).textTheme in widgets; use this for one-off overrides.

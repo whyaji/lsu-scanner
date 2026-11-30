@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_spacing.dart';
 
 /// Settings screen list tile with icon, title, subtitle, and optional trailing.

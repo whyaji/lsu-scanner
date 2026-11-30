@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sampletrack/core/theme/app_theme.dart';
 import 'package:sampletrack/widgets/display/app_journey_track.dart';

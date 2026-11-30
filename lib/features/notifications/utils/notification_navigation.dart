@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/models/notification_model.dart';
 import '../../pupuk/screens/data_sampel_pupuk_detail_screen.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../core/theme/app_spacing.dart';
 
 /// Section title with optional trailing action. Use for consistent section hierarchy.

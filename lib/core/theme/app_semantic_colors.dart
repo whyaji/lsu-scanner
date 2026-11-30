@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Accessible color triple for one semantic meaning.
 /// [accent] is for icons and for text on the page surface, [onContainer] is for text on [container].

@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../widgets/feedback/app_notice_type.dart';
@@ -84,30 +84,26 @@ class _AutoDownloadSettingsScreenState
           : ListView(
               padding: AppSpacing.paddingScreenLg,
               children: [
-                // Toggle card
-                Container(
-                  padding: AppSpacing.paddingSm,
-                  decoration: BoxDecoration(
-                    color: colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colorScheme.shadow.withValues(alpha: 0.04),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                // Toggle card. Material (not a colored Container) so the tile
+                // can paint its background and ripple on it.
+                Material(
+                  color: colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(16),
+                  elevation: 1,
+                  clipBehavior: Clip.antiAlias,
+                  child: Padding(
+                    padding: AppSpacing.paddingSm,
+                    child: SwitchListTile(
+                      title: const Text(
+                        'Auto Download Foto',
+                        style: TextStyle(fontWeight: FontWeight.bold),
                       ),
-                    ],
-                  ),
-                  child: SwitchListTile(
-                    title: const Text(
-                      'Auto Download Foto',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                      subtitle: const Text(
+                        'Salin foto hasil capture ke folder publik perangkat setelah berhasil disimpan.',
+                      ),
+                      value: _autoDownloadEnabled,
+                      onChanged: _toggleAutoDownload,
                     ),
-                    subtitle: const Text(
-                      'Salin foto hasil capture ke folder publik perangkat setelah berhasil disimpan.',
-                    ),
-                    value: _autoDownloadEnabled,
-                    onChanged: _toggleAutoDownload,
                   ),
                 ),
                 AppSpacing.gapLg,

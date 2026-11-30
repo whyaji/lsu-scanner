@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// 8pt grid spacing system for consistent layout.
 /// Use multiples of 8 for padding, margins, and gaps.

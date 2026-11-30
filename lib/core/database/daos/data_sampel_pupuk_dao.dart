@@ -1,3 +1,5 @@
+import '../../../features/pupuk/constants/pupuk_sample_rules.dart';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../app_database.dart';
@@ -5,6 +7,7 @@ import '../models/aktivitas_sampel_pupuk.dart';
 import '../models/data_sampel_pupuk.dart';
 import 'kirim_dari_estate_dao.dart';
 import 'kirim_dari_sub_station_dao.dart';
+import 'sample_disposition_dao.dart';
 import 'kirim_lab_dao.dart';
 import 'kirim_sertifikat_estate_dao.dart';
 
@@ -13,6 +16,12 @@ class DataSampelPupukDao {
   DataSampelPupukDao(this._appDatabase)
     : _kirimDariEstate = KirimDariEstateDao(_appDatabase),
       _kirimDariSubStation = KirimDariSubStationDao(_appDatabase),
+      _arsipGudangNt = SampleDispositionDao(_appDatabase, 'arsipGudangNt'),
+      _keluarGudangNt = SampleDispositionDao(_appDatabase, 'keluarGudangNt'),
+      _kirimLabExternal = SampleDispositionDao(
+        _appDatabase,
+        'kirimLabExternal',
+      ),
       _kirimLab = KirimLabDao(_appDatabase),
       _kirimSertifikatEstate = KirimSertifikatEstateDao(_appDatabase);
 
@@ -21,6 +30,9 @@ class DataSampelPupukDao {
   final AppDatabase _appDatabase;
   final KirimDariEstateDao _kirimDariEstate;
   final KirimDariSubStationDao _kirimDariSubStation;
+  final SampleDispositionDao _arsipGudangNt;
+  final SampleDispositionDao _keluarGudangNt;
+  final SampleDispositionDao _kirimLabExternal;
   final KirimLabDao _kirimLab;
   final KirimSertifikatEstateDao _kirimSertifikatEstate;
 
@@ -99,10 +111,23 @@ class DataSampelPupukDao {
         dataSampelPupukId,
         kodeSampel: individualKodeSampel,
       ),
+      arsipGudangNt: await _arsipGudangNt.getLatestForSample(
+        dataSampelPupukId,
+        kodeSampel: individualKodeSampel,
+      ),
+      keluarGudangNt: await _keluarGudangNt.getLatestForSample(
+        dataSampelPupukId,
+        kodeSampel: individualKodeSampel,
+      ),
+      kirimLabExternal: await _kirimLabExternal.getLatestForSample(
+        dataSampelPupukId,
+        kodeSampel: individualKodeSampel,
+      ),
     );
   }
 
-  /// Kirim Sertifikat candidates: has a certificate number and was not sent yet.
+  /// Kirim Sertifikat candidates: every needed certificate number is released
+  /// (two when both sample A and D went to the lab) and it was not sent yet.
   Future<List<DataSampelPupuk>> getEligibleKirimSertifikat() async {
     final db = await _appDatabase.database;
     final rows = await db.query(
@@ -112,7 +137,10 @@ class DataSampelPupukDao {
           "(tanggal_kirim_sertifikat_estate IS NULL OR TRIM(tanggal_kirim_sertifikat_estate) = '')",
       orderBy: 'kode_sampel ASC',
     );
-    return rows.map(DataSampelPupuk.fromJson).toList();
+    return rows
+        .map(DataSampelPupuk.fromJson)
+        .where(sertifikatComplete)
+        .toList();
   }
 
   Future<int> updateTanggalKirimSertifikatEstate(

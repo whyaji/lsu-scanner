@@ -52,6 +52,15 @@ class DataSampelPupuk {
   final String? tanggalEstimasiKupa;
   final String? kodeTracking;
   final String? noSertifikat;
+  final String? noSertifikat2;
+  final String? tanggalArsipGudangNt;
+  final String? fotoArsipGudangNt;
+  final String? tanggalKeluarGudangNt;
+  final String? fotoKeluarGudangNt;
+  final String? catatanKeluarGudangNt;
+  final String? tanggalKirimLabExternal;
+  final String? fotoKirimLabExternal;
+  final String? catatanKirimLabExternal;
   final String? tanggalKirimSertifikatEstate;
   final String? rekomendasi;
   final String? trackingSampelPupuk;
@@ -113,6 +122,15 @@ class DataSampelPupuk {
     this.tanggalEstimasiKupa,
     this.kodeTracking,
     this.noSertifikat,
+    this.noSertifikat2,
+    this.tanggalArsipGudangNt,
+    this.fotoArsipGudangNt,
+    this.tanggalKeluarGudangNt,
+    this.fotoKeluarGudangNt,
+    this.catatanKeluarGudangNt,
+    this.tanggalKirimLabExternal,
+    this.fotoKirimLabExternal,
+    this.catatanKirimLabExternal,
     this.tanggalKirimSertifikatEstate,
     this.rekomendasi,
     this.trackingSampelPupuk,
@@ -174,6 +192,15 @@ class DataSampelPupuk {
       tanggalEstimasiKupa: json['tanggalEstimasiKupa'] as String?,
       kodeTracking: json['kodeTracking'] as String?,
       noSertifikat: json['noSertifikat'] as String?,
+      noSertifikat2: json['noSertifikat2'] as String?,
+      tanggalArsipGudangNt: json['tanggalArsipGudangNt'] as String?,
+      fotoArsipGudangNt: json['fotoArsipGudangNt'] as String?,
+      tanggalKeluarGudangNt: json['tanggalKeluarGudangNt'] as String?,
+      fotoKeluarGudangNt: json['fotoKeluarGudangNt'] as String?,
+      catatanKeluarGudangNt: json['catatanKeluarGudangNt'] as String?,
+      tanggalKirimLabExternal: json['tanggalKirimLabExternal'] as String?,
+      fotoKirimLabExternal: json['fotoKirimLabExternal'] as String?,
+      catatanKirimLabExternal: json['catatanKirimLabExternal'] as String?,
       tanggalKirimSertifikatEstate:
           json['tanggalKirimSertifikatEstate'] as String?,
       rekomendasi: json['rekomendasi'] as String?,
@@ -242,6 +269,15 @@ class DataSampelPupuk {
       tanggalEstimasiKupa: json['tanggal_estimasi_kupa'] as String?,
       kodeTracking: json['kode_tracking'] as String?,
       noSertifikat: json['no_sertifikat'] as String?,
+      noSertifikat2: json['no_sertifikat_2'] as String?,
+      tanggalArsipGudangNt: json['tanggal_arsip_gudang_nt'] as String?,
+      fotoArsipGudangNt: json['foto_arsip_gudang_nt'] as String?,
+      tanggalKeluarGudangNt: json['tanggal_keluar_gudang_nt'] as String?,
+      fotoKeluarGudangNt: json['foto_keluar_gudang_nt'] as String?,
+      catatanKeluarGudangNt: json['catatan_keluar_gudang_nt'] as String?,
+      tanggalKirimLabExternal: json['tanggal_kirim_lab_external'] as String?,
+      fotoKirimLabExternal: json['foto_kirim_lab_external'] as String?,
+      catatanKirimLabExternal: json['catatan_kirim_lab_external'] as String?,
       tanggalKirimSertifikatEstate:
           json['tanggal_kirim_sertifikat_estate'] as String?,
       rekomendasi: json['rekomendasi'] as String?,
@@ -305,6 +341,15 @@ class DataSampelPupuk {
       'tanggal_estimasi_kupa': tanggalEstimasiKupa,
       'kode_tracking': kodeTracking,
       'no_sertifikat': noSertifikat,
+      'no_sertifikat_2': noSertifikat2,
+      'tanggal_arsip_gudang_nt': tanggalArsipGudangNt,
+      'foto_arsip_gudang_nt': fotoArsipGudangNt,
+      'tanggal_keluar_gudang_nt': tanggalKeluarGudangNt,
+      'foto_keluar_gudang_nt': fotoKeluarGudangNt,
+      'catatan_keluar_gudang_nt': catatanKeluarGudangNt,
+      'tanggal_kirim_lab_external': tanggalKirimLabExternal,
+      'foto_kirim_lab_external': fotoKirimLabExternal,
+      'catatan_kirim_lab_external': catatanKirimLabExternal,
       'tanggal_kirim_sertifikat_estate': tanggalKirimSertifikatEstate,
       'rekomendasi': rekomendasi,
       'tracking_sampel_pupuk': trackingSampelPupuk,

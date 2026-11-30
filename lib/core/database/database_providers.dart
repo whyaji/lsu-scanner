@@ -4,6 +4,7 @@ import 'daos/data_sampel_pupuk_dao.dart';
 import 'daos/form_completion_suggestions_dao.dart';
 import 'daos/kirim_dari_estate_dao.dart';
 import 'daos/kirim_dari_sub_station_dao.dart';
+import 'daos/sample_disposition_dao.dart';
 import 'daos/kirim_lab_dao.dart';
 import 'daos/kirim_sertifikat_estate_dao.dart';
 import 'daos/lsu_dao.dart';
@@ -40,6 +41,12 @@ final kirimLabDaoProvider = Provider<KirimLabDao>(
 final kirimSertifikatEstateDaoProvider = Provider<KirimSertifikatEstateDao>(
   (ref) => KirimSertifikatEstateDao(ref.watch(appDatabaseProvider)),
 );
+
+/// One DAO per B/C activity type key.
+final sampleDispositionDaoProvider =
+    Provider.family<SampleDispositionDao, String>(
+      (ref, type) => SampleDispositionDao(ref.watch(appDatabaseProvider), type),
+    );
 
 final preferencesDaoProvider = Provider<PreferencesDao>(
   (ref) => PreferencesDao(ref.watch(appDatabaseProvider)),

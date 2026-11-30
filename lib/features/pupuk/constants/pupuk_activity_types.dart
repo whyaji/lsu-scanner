@@ -3,6 +3,8 @@ import 'package:sampletrack/core/constants/permission_constants.dart';
 import 'package:sampletrack/core/database/models/aktivitas_sampel_pupuk.dart';
 import 'package:sampletrack/core/database/models/data_sampel_pupuk.dart';
 
+import 'pupuk_sample_rules.dart';
+
 /// Activity type keys for Sampel Pupuk. They double as the keys of the upload
 /// payload and response.
 const String kKirimDariEstate = 'kirimDariEstate';
@@ -10,12 +12,33 @@ const String kKirimDariSubStation = 'kirimDariSubStation';
 const String kKirimLab = 'kirimLab';
 const String kKirimSertifikatEstate = 'kirimSertifikatEstate';
 const String kPupukLab = 'pupukLab';
+const String kArsipGudangNt = 'arsipGudangNt';
+const String kKeluarGudangNt = 'keluarGudangNt';
+const String kKirimLabExternal = 'kirimLabExternal';
+
+/// Sample B and C activities, in upload order (arsip before keluar).
+const List<String> kSampleDispositionTypes = [
+  kArsipGudangNt,
+  kKeluarGudangNt,
+  kKirimLabExternal,
+];
+
+/// Types whose form asks for a note.
+bool pupukActivityNeedsCatatan(String type) =>
+    type == kKeluarGudangNt || type == kKirimLabExternal;
+
+const Map<String, String> _dispositionPermissions = {
+  kArsipGudangNt: PermissionConstants.pupukMobileArsipGudangNt,
+  kKeluarGudangNt: PermissionConstants.pupukMobileKeluarGudangNt,
+  kKirimLabExternal: PermissionConstants.pupukMobileKirimLabExternal,
+};
 
 /// Types sent by `POST /data-sampel-pupuk/upload`, in upload order.
 const List<String> kUploadablePupukActivityTypes = [
   kKirimDariEstate,
   kKirimDariSubStation,
   kKirimLab,
+  ...kSampleDispositionTypes,
   kKirimSertifikatEstate,
   kPupukLab,
 ];
@@ -32,6 +55,12 @@ String labelForPupukActivityType(String type) {
       return 'Kirim Sertifikat';
     case kPupukLab:
       return 'Terima Lab';
+    case kArsipGudangNt:
+      return 'Arsip Gudang NT';
+    case kKeluarGudangNt:
+      return 'Keluar Gudang NT';
+    case kKirimLabExternal:
+      return 'Kirim Lab External';
     default:
       return type;
   }
@@ -177,6 +206,22 @@ List<String> allowedPupukActivityTypes(
     }
   }
 
+  // A and D go to the internal lab. D can no longer be added once the
+  // sertifikat went to the estate.
+  final parentKode = data?.kodeSampel;
+  if (individualKodeSampel != null) {
+    canKirimLab =
+        canKirimLab &&
+        sampleActivityBlockedReason(
+              parentKode,
+              individualKodeSampel,
+              kKirimLab,
+            ) ==
+            null &&
+        !(individualSampleLetter(parentKode, individualKodeSampel) == 'D' &&
+            _isSet(data?.tanggalKirimSertifikatEstate));
+  }
+
   final estateSent = _isSet(data?.tanggalKirimDariEstate);
   canKirimDariSubStation = canKirimDariSubStation && estateSent;
 
@@ -193,6 +238,31 @@ List<String> allowedPupukActivityTypes(
   if (permissions.contains(PermissionConstants.pupukMobileKirimLab) &&
       canKirimLab) {
     list.add(kKirimLab);
+  }
+  if (data != null && individualKodeSampel != null) {
+    final alreadyDone = <String, bool>{
+      kArsipGudangNt:
+          aktivitasSampelPupuk?.arsipGudangNt != null ||
+          _isSet(data.tanggalArsipGudangNt),
+      kKeluarGudangNt:
+          aktivitasSampelPupuk?.keluarGudangNt != null ||
+          _isSet(data.tanggalKeluarGudangNt),
+      kKirimLabExternal:
+          aktivitasSampelPupuk?.kirimLabExternal != null ||
+          _isSet(data.tanggalKirimLabExternal),
+    };
+    // Taking a sample out needs it archived, here or already on the server.
+    final archived = alreadyDone[kArsipGudangNt]!;
+    for (final type in kSampleDispositionTypes) {
+      if (permissions.contains(_dispositionPermissions[type]) &&
+          !alreadyDone[type]! &&
+          (type != kKeluarGudangNt || archived) &&
+          sampleActivityBlockedReason(parentKode, individualKodeSampel, type) ==
+              null &&
+          !sampleSentToInternalLab(data, individualKodeSampel)) {
+        list.add(type);
+      }
+    }
   }
   if (permissions.contains(PermissionConstants.pupukMobilePupukLab) &&
       isEligibleForPupukLab(
@@ -217,6 +287,9 @@ List<String> homePupukActivityTypes(List<String>? permissions) {
   }
   if (permissions.contains(PermissionConstants.pupukMobileKirimLab)) {
     list.add(kKirimLab);
+  }
+  for (final type in kSampleDispositionTypes) {
+    if (permissions.contains(_dispositionPermissions[type])) list.add(type);
   }
   if (permissions.contains(PermissionConstants.pupukMobilePupukLab)) {
     list.add(kPupukLab);

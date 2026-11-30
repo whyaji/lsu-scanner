@@ -255,7 +255,13 @@ class User {
   bool get hasPupukMobilePupukLab =>
       hasPermission(PermissionConstants.pupukMobilePupukLab);
 
+  bool get hasPupukMobileSampleDisposition =>
+      hasPermission(PermissionConstants.pupukMobileArsipGudangNt) ||
+      hasPermission(PermissionConstants.pupukMobileKeluarGudangNt) ||
+      hasPermission(PermissionConstants.pupukMobileKirimLabExternal);
+
   bool get hasAnyPupukMobileAccess =>
+      hasPupukMobileSampleDisposition ||
       hasPupukMobileKirimEstate ||
       hasPupukMobileKirimSubStation ||
       hasPupukMobileKirimLab ||

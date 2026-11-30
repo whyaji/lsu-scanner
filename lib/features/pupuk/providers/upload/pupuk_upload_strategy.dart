@@ -164,6 +164,10 @@ abstract class PupukUploadStrategy<T> {
   /// null when it failed.
   Future<String?> uploadFile(List<T> group, String path);
 
+  /// Same as [uploadFile] for the file at [index] of [localFiles].
+  Future<String?> uploadFileAt(List<T> group, String path, int index) =>
+      uploadFile(group, path);
+
   /// Payload item for [row]. [serverFiles] are the uploaded paths of its group
   /// in [localFiles] order, empty when the group had no local file.
   Map<String, dynamic> buildItem(T row, List<String> serverFiles);
@@ -209,10 +213,10 @@ class _StrategyBatch<T> implements PupukUploadBatch {
               : _strategy.labelOf(lead),
         );
         var allUploaded = true;
-        for (final file in localFiles) {
+        for (final (index, file) in localFiles.indexed) {
           final path = await context.compress(file) ?? file;
           final serverPath = await context.withRetry(
-            () => _strategy.uploadFile(group, path),
+            () => _strategy.uploadFileAt(group, path, index),
           );
           if (serverPath == null) {
             allUploaded = false;

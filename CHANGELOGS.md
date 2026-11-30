@@ -4,6 +4,9 @@
 
 ### Added
 
+- Arsip Gudang NT, Keluar Gudang NT and Kirim Lab External activities with photo (database version 8).
+- Second sertifikat PDF in Kirim Sertifikat when sample D also went to the lab.
+- Per-sample status on the sample detail screen; Kirim Lab is limited to samples A and D.
 - Pupuk Lab role support and offline-first Terima Lab receipt flow.
 - SmartLab master-data cache for fertilizer lab forms.
 - Reusable dialog, banner, toast, form, layout, and journey-track widgets.

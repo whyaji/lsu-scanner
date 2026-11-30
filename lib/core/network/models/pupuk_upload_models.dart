@@ -92,6 +92,7 @@ class KirimSertifikatEstateItem {
   final String tanggalKirimSertifikatEstate;
   final String rekomendasi;
   final String fileSertifikat;
+  final String? fileSertifikat2;
 
   KirimSertifikatEstateItem({
     required this.id,
@@ -100,6 +101,7 @@ class KirimSertifikatEstateItem {
     required this.tanggalKirimSertifikatEstate,
     required this.rekomendasi,
     required this.fileSertifikat,
+    this.fileSertifikat2,
   });
 
   Map<String, dynamic> toJson() => {
@@ -109,6 +111,7 @@ class KirimSertifikatEstateItem {
     'tanggalKirimSertifikatEstate': tanggalKirimSertifikatEstate,
     'rekomendasi': rekomendasi,
     'fileSertifikat': fileSertifikat,
+    if (fileSertifikat2 != null) 'fileSertifikat2': fileSertifikat2,
   };
 }
 
@@ -161,12 +164,16 @@ class SampelPupukUploadResponse {
   final UploadTypeResult kirimSertifikatEstate;
   final PupukLabUploadResult pupukLab;
 
+  /// Results of the B/C activities, keyed by type.
+  final Map<String, UploadTypeResult> dispositions;
+
   SampelPupukUploadResponse({
     required this.kirimDariEstate,
     required this.kirimDariSubStation,
     required this.kirimLab,
     required this.kirimSertifikatEstate,
     this.pupukLab = const PupukLabUploadResult(),
+    this.dispositions = const {},
   });
 
   factory SampelPupukUploadResponse.fromJson(Map<String, dynamic> json) {
@@ -178,6 +185,9 @@ class SampelPupukUploadResponse {
       kirimDariSubStation: typed(kKirimDariSubStation),
       kirimLab: typed(kKirimLab),
       kirimSertifikatEstate: typed(kKirimSertifikatEstate),
+      dispositions: {
+        for (final type in kSampleDispositionTypes) type: typed(type),
+      },
       pupukLab: PupukLabUploadResult.fromJson(
         json[kPupukLab] as Map<String, dynamic>? ?? const {},
       ),

@@ -11,6 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../widgets/display/app_loading_state.dart';
 import '../constants/data_sampel_pupuk_progress.dart';
+import '../constants/pupuk_sample_rules.dart';
 import '../widgets/detail_field_grid.dart';
 import '../widgets/detail_photo_gallery.dart';
 
@@ -126,6 +127,19 @@ class _DataSampelPupukDetailScreenState
                 children: [
                   _HeaderCard(data: data),
                   AppSpacing.gapMd,
+                  if (individualSampleStatuses(data).isNotEmpty) ...[
+                    DetailSectionCard(
+                      title: 'Tahapan per Sampel',
+                      fields: [
+                        for (final sample in individualSampleStatuses(data))
+                          DetailField(
+                            label: 'Sampel ${sample.letter}',
+                            value: sample.status,
+                          ),
+                      ],
+                    ),
+                    AppSpacing.gapSm,
+                  ],
                   DetailSectionCard(
                     badge: 'A',
                     title: 'Nama dan Jenis Pupuk',
@@ -291,6 +305,32 @@ class _DataSampelPupukDetailScreenState
                         value: data.noSertifikat,
                       ),
                       DetailField(
+                        label: 'No Sertifikat Kedua (Sampel D)',
+                        value: data.noSertifikat2,
+                      ),
+                      DetailField(
+                        label: 'Arsip Gudang NT',
+                        value: _formatDate(data.tanggalArsipGudangNt),
+                      ),
+                      DetailField(
+                        label: 'Keluar Gudang NT',
+                        value: _formatDate(data.tanggalKeluarGudangNt),
+                      ),
+                      DetailField(
+                        label: 'Catatan Keluar Gudang',
+                        value: data.catatanKeluarGudangNt,
+                        fullWidth: true,
+                      ),
+                      DetailField(
+                        label: 'Kirim Lab External',
+                        value: _formatDate(data.tanggalKirimLabExternal),
+                      ),
+                      DetailField(
+                        label: 'Catatan Kirim Lab External',
+                        value: data.catatanKirimLabExternal,
+                        fullWidth: true,
+                      ),
+                      DetailField(
                         label: 'Tanggal Kirim Sertifikat Estate',
                         value: _formatDate(data.tanggalKirimSertifikatEstate),
                         fullWidth: true,
@@ -311,6 +351,9 @@ class _DataSampelPupukDetailScreenState
                     fotoKirimDariEstate: data.fotoKirimDariEstate,
                     fotoKirimLab: data.fotoKirimLab,
                     fotoRegistrasiLab: data.fotoRegistrasiLab,
+                    fotoArsipGudangNt: data.fotoArsipGudangNt,
+                    fotoKeluarGudangNt: data.fotoKeluarGudangNt,
+                    fotoKirimLabExternal: data.fotoKirimLabExternal,
                   ),
                   AppSpacing.gapSm,
                   Card(

@@ -3,6 +3,7 @@ import 'package:sampletrack/core/database/models/kirim_dari_estate.dart';
 import 'package:sampletrack/core/database/models/kirim_dari_sub_station.dart';
 import 'package:sampletrack/core/database/models/kirim_lab.dart';
 import 'package:sampletrack/core/database/models/kirim_sertifikat_estate.dart';
+import 'package:sampletrack/core/database/models/sample_disposition.dart';
 
 class AktivitasSampelPupuk {
   final int id;
@@ -12,6 +13,9 @@ class AktivitasSampelPupuk {
   final KirimDariSubStation? kirimDariSubStation;
   final KirimLab? kirimLab;
   final KirimSertifikatEstate? kirimSertifikatEstate;
+  final SampleDisposition? arsipGudangNt;
+  final SampleDisposition? keluarGudangNt;
+  final SampleDisposition? kirimLabExternal;
 
   AktivitasSampelPupuk({
     required this.id,
@@ -21,6 +25,9 @@ class AktivitasSampelPupuk {
     this.kirimDariSubStation,
     this.kirimLab,
     this.kirimSertifikatEstate,
+    this.arsipGudangNt,
+    this.keluarGudangNt,
+    this.kirimLabExternal,
   });
 
   factory AktivitasSampelPupuk.fromJson(Map<String, dynamic> json) {

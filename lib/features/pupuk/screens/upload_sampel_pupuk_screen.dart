@@ -10,6 +10,7 @@ import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../core/database/models/kirim_dari_estate.dart';
 import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
+import '../../../core/database/models/sample_disposition.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../pupuk_lab/models/pupuk_lab.dart';
 import '../../pupuk_lab/providers/pupuk_lab_providers.dart';
@@ -41,6 +42,10 @@ class _UploadSampelPupukScreenState
   List<KirimLab> _pendingKirimLab = [];
   List<KirimSertifikatEstate> _pendingKirimSertifikat = [];
   List<PupukLab> _pendingPupukLab = [];
+  Map<String, List<SampleDisposition>> _pendingDispositions = {};
+
+  int get _pendingDispositionCount =>
+      _pendingDispositions.values.fold(0, (sum, rows) => sum + rows.length);
 
   Future<void> _loadAll() async {
     final t2 = await _kirimDariEstateDao.getPending();
@@ -48,6 +53,10 @@ class _UploadSampelPupukScreenState
     final t4 = await _kirimLabDao.getPending();
     final t5 = await _kirimSertifikatEstateDao.getPending();
     final lab = await ref.read(pupukLabDaoProvider).getPending();
+    final dispositions = {
+      for (final type in kSampleDispositionTypes)
+        type: await ref.read(sampleDispositionDaoProvider(type)).getPending(),
+    };
     if (mounted) {
       setState(() {
         _pendingKirimEstate = t2;
@@ -55,6 +64,7 @@ class _UploadSampelPupukScreenState
         _pendingKirimLab = t4;
         _pendingKirimSertifikat = t5;
         _pendingPupukLab = lab;
+        _pendingDispositions = dispositions;
       });
     }
   }
@@ -95,6 +105,7 @@ class _UploadSampelPupukScreenState
       _pendingKirimSubStation.length +
       _pendingKirimLab.length +
       _pendingKirimSertifikat.length +
+      _pendingDispositionCount +
       _pendingPupukLab.where((row) => !row.needsEdit).length;
 
   int get _totalListed =>
@@ -102,6 +113,7 @@ class _UploadSampelPupukScreenState
       _pendingKirimSubStation.length +
       _pendingKirimLab.length +
       _pendingKirimSertifikat.length +
+      _pendingDispositionCount +
       _pendingPupukLab.length;
 
   /// Distinct photo uploads for Kirim Lab (same no. surat + foto = one upload).
@@ -239,6 +251,22 @@ class _UploadSampelPupukScreenState
                             : null,
                       ),
                     ),
+                    for (final type in kSampleDispositionTypes)
+                      _buildSection<SampleDisposition>(
+                        labelForPupukActivityType(type),
+                        type,
+                        _pendingDispositions[type] ?? const [],
+                        (row) => row.id!,
+                        (row) => _PendingRow(
+                          kodeSampel: row.kodeSampel,
+                          dateText: row.tanggal,
+                          status: row.status,
+                          errorMessage: row.errorMessage,
+                          extraLine: row.catatan == null
+                              ? null
+                              : 'Catatan: ${row.catatan}',
+                        ),
+                      ),
                     _buildSection<KirimSertifikatEstate>(
                       'Kirim Sertifikat',
                       kKirimSertifikatEstate,

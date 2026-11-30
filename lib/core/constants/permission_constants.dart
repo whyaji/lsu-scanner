@@ -12,4 +12,9 @@ abstract final class PermissionConstants {
   static const String pupukMobileKirimSertifikat =
       'pupuk:mobile-kirim-sertifikat';
   static const String pupukMobilePupukLab = 'pupuk:mobile-pupuk-lab';
+  static const String pupukMobileArsipGudangNt = 'pupuk:mobile-arsip-gudang-nt';
+  static const String pupukMobileKeluarGudangNt =
+      'pupuk:mobile-keluar-gudang-nt';
+  static const String pupukMobileKirimLabExternal =
+      'pupuk:mobile-kirim-lab-external';
 }

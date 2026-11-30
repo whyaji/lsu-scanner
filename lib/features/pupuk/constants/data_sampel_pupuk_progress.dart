@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/database/models/data_sampel_pupuk.dart';
+import 'pupuk_sample_rules.dart';
 
 enum DataSampelPupukProgress {
   semua,
@@ -87,8 +88,6 @@ const dataSampelPupukProgressTabs = <DataSampelPupukProgressTab>[
 
 bool _isEmptyDate(String? value) => value == null || value.trim().isEmpty;
 
-bool _hasText(String? value) => value != null && value.trim().isNotEmpty;
-
 DataSampelPupukProgress resolveDataSampelPupukProgress(DataSampelPupuk item) {
   if (_isEmptyDate(item.tanggalKirimDariEstate)) {
     return DataSampelPupukProgress.gudangEstate;
@@ -105,7 +104,8 @@ DataSampelPupukProgress resolveDataSampelPupukProgress(DataSampelPupuk item) {
   if (_isEmptyDate(item.tanggalEstimasiKupa)) {
     return DataSampelPupukProgress.registrasiLab;
   }
-  if (!_hasText(item.noSertifikat)) {
+  if (!sertifikatComplete(item) &&
+      _isEmptyDate(item.tanggalKirimSertifikatEstate)) {
     return DataSampelPupukProgress.estimasiKupa;
   }
   if (_isEmptyDate(item.tanggalKirimSertifikatEstate)) {
@@ -226,6 +226,7 @@ bool matchesSearchQuery(DataSampelPupuk item, String query) {
     item.noPo,
     item.noSurat,
     item.noSertifikat,
+    item.noSertifikat2,
     item.jenisPupuk,
     item.merek,
   ].whereType<String>().join(' ').toLowerCase();

@@ -16,6 +16,7 @@ import '../../../widgets/sync_progress_modal.dart';
 import '../providers/home_counts_refresh_provider.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../pupuk/constants/pupuk_activity_types.dart';
+import '../../pupuk/constants/pupuk_sample_rules.dart';
 import '../../pupuk/providers/sync_sampel_pupuk_provider.dart';
 import '../../pupuk/screens/pupuk_qr_scanner_screen.dart';
 import '../../pupuk/widgets/pupuk_activity_tile.dart';
@@ -75,13 +76,23 @@ class _FertilizerHomeScreenState extends ConsumerState<FertilizerHomeScreen> {
     final tSubAll = await _kirimDariSubStationDao.getAll();
     final t2All = await _kirimLabDao.getAll();
     final t3All = await _kirimSertifikatEstateDao.getAll();
+    var dispositionPending = 0;
+    var dispositionUploaded = 0;
+    for (final type in kSampleDispositionTypes) {
+      final dao = ref.read(sampleDispositionDaoProvider(type));
+      dispositionPending += (await dao.getPending()).length;
+      dispositionUploaded += (await dao.getAll())
+          .where((row) => row.status == AppConstants.statusUploaded)
+          .length;
+    }
     final pending =
+        dispositionPending +
         t2Pending.length +
         tSubPending.length +
         t4Pending.length +
         t5Pending.length +
         labPending.length;
-    int uploaded = 0;
+    int uploaded = dispositionUploaded;
     for (final row in t1All) {
       if (row.status == AppConstants.statusUploaded) uploaded++;
     }
@@ -383,7 +394,7 @@ class _FertilizerHomeScreenState extends ConsumerState<FertilizerHomeScreen> {
                   AppSpacing.gapSm,
                   ...homeActivities.map(
                     (type) => PupukActivityTile(
-                      label: labelForPupukActivityType(type),
+                      label: pupukActivityLabelWithSamples(type),
                       icon: Icons.qr_code_scanner,
                       onTap: () {
                         Navigator.of(context).push(

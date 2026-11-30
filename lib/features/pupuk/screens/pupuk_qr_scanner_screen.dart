@@ -14,6 +14,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../pupuk_lab/providers/pupuk_lab_providers.dart';
 import '../../scanner/utils/qr_parser.dart';
 import '../constants/pupuk_activity_types.dart';
+import '../constants/pupuk_sample_rules.dart';
 import '../models/pupuk_sampel_entry.dart';
 import 'kirim_sampel_collection_screen.dart';
 import 'sampel_pupuk_detail_screen.dart';
@@ -128,6 +129,12 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen>
         return 'Kirim dari Sub Station untuk sampel ini sudah dicatat.';
       case kKirimLab:
         return 'Kirim Lab untuk sampel ini sudah dicatat.';
+      case kArsipGudangNt:
+        return 'Sampel ini sudah diarsipkan di Gudang NT atau sudah dikirim ke lab internal.';
+      case kKeluarGudangNt:
+        return 'Sampel ini belum diarsipkan di Gudang NT, atau sudah dicatat keluar gudang.';
+      case kKirimLabExternal:
+        return 'Kirim Lab External untuk sampel ini sudah dicatat atau sampel sudah dikirim ke lab internal.';
       default:
         return 'Aktivitas ini sudah dicatat untuk sampel tersebut.';
     }
@@ -187,6 +194,12 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen>
               row.dataSampelPupukId == qrData.id &&
               row.kodeSampel == qrData.kodeSampel,
         ),
+      final type when kSampleDispositionTypes.contains(type) =>
+        (await ref.read(sampleDispositionDaoProvider(type)).getPending()).any(
+          (row) =>
+              row.dataSampelPupukId == qrData.id &&
+              row.kodeSampel == qrData.kodeSampel,
+        ),
       _ => false,
     };
     if (pendingDuplicate) {
@@ -209,6 +222,19 @@ class _PupukQRScannerScreenState extends ConsumerState<PupukQRScannerScreen>
             individualKodeSampel: qrData.kodeSampel,
           )
         : null;
+
+    // Wrong sample letter for this activity: say so before anything else.
+    final wrongSample = sampleActivityBlockedReason(
+      synced?.kodeSampel,
+      qrData.kodeSampel,
+      widget.activityType,
+    );
+    if (wrongSample != null) {
+      if (mounted) {
+        await _showErrorAndStop('Aktivitas Tidak Bisa Dipakai', wrongSample);
+      }
+      return;
+    }
 
     final allowed = allowedPupukActivityTypes(
       permissions,

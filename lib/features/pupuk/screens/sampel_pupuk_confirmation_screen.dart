@@ -9,6 +9,7 @@ import '../../../core/database/database_providers.dart';
 import '../../../core/database/models/kirim_dari_estate.dart';
 import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
+import '../../../core/database/models/sample_disposition.dart';
 import '../../home/providers/home_counts_refresh_provider.dart';
 import '../../sample/screens/full_screen_image_preview_screen.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
@@ -185,6 +186,26 @@ class _SampelPupukConfirmationScreenState
             );
           }
           break;
+        case kArsipGudangNt:
+        case kKeluarGudangNt:
+        case kKirimLabExternal:
+          final dao = ref.read(
+            sampleDispositionDaoProvider(widget.formData.activityType),
+          );
+          for (final sample in widget.formData.samples) {
+            await dao.insert(
+              SampleDisposition(
+                dataSampelPupukId: sample.dataSampelPupukId,
+                kodeSampel: sample.displayKodeSampel,
+                tanggal: widget.formData.tanggalDisposition,
+                foto: widget.photoPath,
+                catatan: widget.formData.catatan,
+                status: AppConstants.statusNotUploaded,
+                createdAt: now,
+              ),
+            );
+          }
+          break;
         default:
           throw Exception(
             'Unknown activity type: ${widget.formData.activityType}',
@@ -231,7 +252,8 @@ class _SampelPupukConfirmationScreenState
         dateLabel = 'Tanggal Kirim Lab';
         break;
       default:
-        dateLabel = 'Tanggal';
+        dateLabel =
+            'Tanggal ${labelForPupukActivityType(widget.formData.activityType)}';
     }
 
     final previewKode = widget.formData.isMultiSample
@@ -357,6 +379,8 @@ class _SampelPupukConfirmationScreenState
                         if (widget.formData.noSurat != null &&
                             widget.formData.noSurat!.isNotEmpty)
                           _row('No. Surat', widget.formData.noSurat!),
+                        if (widget.formData.catatan != null)
+                          _row('Catatan', widget.formData.catatan!),
                       ],
                     ),
                   ),
@@ -396,11 +420,14 @@ class _SampelPupukConfirmationScreenState
       case kKirimDariEstate:
         raw = widget.formData.tanggalKirimDariEstate;
         break;
+      case kKirimDariSubStation:
+        raw = widget.formData.tanggalKirimDariSubStation;
+        break;
       case kKirimLab:
         raw = widget.formData.tanggalKirimLab;
         break;
       default:
-        return '-';
+        raw = widget.formData.tanggalDisposition;
     }
     return app_date_utils.DateUtils.formatPupukDetailTanggal(raw);
   }

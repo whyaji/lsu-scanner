@@ -102,20 +102,23 @@ void main() {
       expect(kMigrations[i].version, kMigrations[i - 1].version + 1);
     }
     expect(kDatabaseVersion, kMigrations.last.version);
-    expect(kDatabaseVersion, 7);
+    expect(kDatabaseVersion, 8);
   });
 
   test('fresh install creates current tables and no legacy tables', () async {
     final db = await fresh();
     final schema = await schemaOf(db);
 
-    expect(await db.getVersion(), 7);
+    expect(await db.getVersion(), 8);
     expect(
       schema.keys,
       containsAll([
         'pupuk_lab',
         'pupuk_lab_master',
         'form_completion_suggestions',
+        'arsip_gudang_nt',
+        'keluar_gudang_nt',
+        'kirim_lab_external',
       ]),
     );
     for (final legacy in Schema.legacyTablesDroppedInV3) {
@@ -125,12 +128,12 @@ void main() {
   });
 
   test(
-    'upgrade v2 to v7 produces the same schema as a fresh install',
+    'upgrade v2 to v8 produces the same schema as a fresh install',
     () async {
       await createLegacy(version: 2);
       final upgradedDb = await upgraded();
       final upgradedSchema = await schemaOf(upgradedDb);
-      expect(await upgradedDb.getVersion(), 7);
+      expect(await upgradedDb.getVersion(), 8);
       await upgradedDb.close();
 
       final freshDb = await fresh();
@@ -145,7 +148,7 @@ void main() {
   );
 
   test(
-    'upgrade v3 to v7 keeps receipts retryable and matches a fresh install',
+    'upgrade v3 to v8 keeps receipts retryable and matches a fresh install',
     () async {
       final v3Path = p.join(tempDir.path, 'v3.db');
       final v3 = await databaseFactoryFfi.openDatabase(
@@ -176,7 +179,7 @@ void main() {
         path: v3Path,
       ).database;
       final row = (await upgradedDb.query('pupuk_lab')).single;
-      expect(await upgradedDb.getVersion(), 7);
+      expect(await upgradedDb.getVersion(), 8);
       expect(row['error_retryable'], 1);
       expect(row['error_message'], 'lama');
       final upgradedSchema = await schemaOf(upgradedDb);
@@ -306,7 +309,7 @@ void main() {
       ];
       await createLegacy(version: 6, statements: v6Statements);
       final db = await upgraded();
-      expect(await db.getVersion(), 7);
+      expect(await db.getVersion(), 8);
 
       final columns = (await db.rawQuery(
         'PRAGMA table_info(data_sampel_pupuk)',

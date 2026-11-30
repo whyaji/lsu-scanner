@@ -5,6 +5,9 @@ class KirimSertifikatEstate {
   final String tanggalKirimSertifikatEstate;
   final String rekomendasi;
   final String fileSertifikat;
+
+  /// PDF of sample D, only for records with two sertifikat.
+  final String? fileSertifikat2;
   final String status;
   final String? errorMessage;
   final String createdAt;
@@ -17,6 +20,7 @@ class KirimSertifikatEstate {
     required this.tanggalKirimSertifikatEstate,
     required this.rekomendasi,
     required this.fileSertifikat,
+    this.fileSertifikat2,
     this.status = 'not_uploaded',
     this.errorMessage,
     required this.createdAt,
@@ -32,6 +36,7 @@ class KirimSertifikatEstate {
           json['tanggal_kirim_sertifikat_estate'] as String,
       rekomendasi: (json['rekomendasi'] as String?) ?? '',
       fileSertifikat: (json['file_sertifikat'] as String?) ?? '',
+      fileSertifikat2: json['file_sertifikat_2'] as String?,
       status: json['status'] as String? ?? 'not_uploaded',
       errorMessage: json['error_message'] as String?,
       createdAt: json['created_at'] as String,
@@ -47,6 +52,7 @@ class KirimSertifikatEstate {
       'tanggal_kirim_sertifikat_estate': tanggalKirimSertifikatEstate,
       'rekomendasi': rekomendasi,
       'file_sertifikat': fileSertifikat,
+      'file_sertifikat_2': fileSertifikat2,
       'status': status,
       'error_message': errorMessage,
       'created_at': createdAt,

@@ -19,6 +19,7 @@ import '../../../core/database/models/data_sampel_pupuk.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../widgets/feedback/app_dialog.dart';
+import '../constants/pupuk_sample_rules.dart';
 
 const _defaultRekomendasi = 'Pupuk dapat diaplikasi';
 
@@ -53,6 +54,11 @@ class _KirimSertifikatFormScreenState
   final Map<int, TextEditingController> _rekomendasiControllers = {};
   DateTime? _tanggalKirim;
   String? _fileSertifikatPath;
+  String? _fileSertifikat2Path;
+
+  /// Samples whose sample D also went to the lab, so they need a second PDF.
+  List<DataSampelPupuk> get _samplesWithSecond =>
+      _selectedSamples.where(requiresSecondSertifikat).toList();
   bool _processingPdf = false;
   final GlobalKey<InlinePdfPreviewPanelState> _pdfPanelKey =
       GlobalKey<InlinePdfPreviewPanelState>();
@@ -255,6 +261,15 @@ class _KirimSertifikatFormScreenState
       return;
     }
 
+    if (_samplesWithSecond.isNotEmpty && _fileSertifikat2Path == null) {
+      await AppDialog.warning(
+        context,
+        title: 'Sertifikat D belum dipilih',
+        message: 'Unggah PDF sertifikat kedua untuk sampel D.',
+      );
+      return;
+    }
+
     final tanggalIso = _tanggalIso!;
     final fileSertifikatPath = _fileSertifikatPath!;
     final nowIso = DateTime.now().toIso8601String();
@@ -267,6 +282,9 @@ class _KirimSertifikatFormScreenState
         tanggalKirimSertifikatEstate: tanggalIso,
         rekomendasi: rekomendasi,
         fileSertifikat: fileSertifikatPath,
+        fileSertifikat2: requiresSecondSertifikat(sample)
+            ? _fileSertifikat2Path
+            : null,
         createdAt: nowIso,
       );
       await _kirimSertifikatEstateDao.insert(row);
@@ -327,7 +345,17 @@ class _KirimSertifikatFormScreenState
     return pdfPath;
   }
 
-  Future<void> _pickPdfFromFile() async {
+  void _setPickedFile(String path, {required bool second}) {
+    setState(() {
+      if (second) {
+        _fileSertifikat2Path = path;
+      } else {
+        _fileSertifikatPath = path;
+      }
+    });
+  }
+
+  Future<void> _pickPdfFromFile({bool second = false}) async {
     final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],
@@ -336,10 +364,10 @@ class _KirimSertifikatFormScreenState
     if (!mounted || path == null || path.isEmpty) {
       return;
     }
-    setState(() => _fileSertifikatPath = path);
+    _setPickedFile(path, second: second);
   }
 
-  Future<void> _takePhotoAndConvertToPdf() async {
+  Future<void> _takePhotoAndConvertToPdf({bool second = false}) async {
     final captured = await _imagePicker.pickImage(
       source: ImageSource.camera,
       preferredCameraDevice: CameraDevice.rear,
@@ -353,7 +381,7 @@ class _KirimSertifikatFormScreenState
     try {
       final pdfPath = await _createPdfFromImage(captured.path);
       if (!mounted) return;
-      setState(() => _fileSertifikatPath = pdfPath);
+      _setPickedFile(pdfPath, second: second);
     } catch (_) {
       if (!mounted) return;
       await AppDialog.error(
@@ -368,7 +396,7 @@ class _KirimSertifikatFormScreenState
     }
   }
 
-  Future<void> _pickSertifikatFile() async {
+  Future<void> _pickSertifikatFile({bool second = false}) async {
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -392,10 +420,10 @@ class _KirimSertifikatFormScreenState
 
     if (!mounted || action == null) return;
     if (action == 'file') {
-      await _pickPdfFromFile();
+      await _pickPdfFromFile(second: second);
       return;
     }
-    await _takePhotoAndConvertToPdf();
+    await _takePhotoAndConvertToPdf(second: second);
   }
 
   Future<bool> _showConfirmBack() async {
@@ -527,6 +555,7 @@ class _KirimSertifikatFormScreenState
                             setState(() {
                               _selectedNoSurat = picked.noSurat;
                               _selectedSamples = List.of(picked.samples);
+                              _fileSertifikat2Path = null;
                               _initRekomendasiControllersForSamples(
                                 _selectedSamples,
                               );
@@ -627,7 +656,9 @@ class _KirimSertifikatFormScreenState
                         ],
                         const SizedBox(height: 16),
                         InkWell(
-                          onTap: _processingPdf ? null : _pickSertifikatFile,
+                          onTap: _processingPdf
+                              ? null
+                              : () => _pickSertifikatFile(),
                           borderRadius: BorderRadius.circular(12),
                           child: InputDecorator(
                             decoration: InputDecoration(
@@ -664,6 +695,36 @@ class _KirimSertifikatFormScreenState
                             child: InlinePdfPreviewPanel(
                               key: _pdfPanelKey,
                               filePath: _fileSertifikatPath!,
+                            ),
+                          ),
+                        ],
+                        if (_samplesWithSecond.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          InkWell(
+                            onTap: _processingPdf
+                                ? null
+                                : () => _pickSertifikatFile(second: true),
+                            borderRadius: BorderRadius.circular(12),
+                            child: InputDecorator(
+                              decoration: InputDecoration(
+                                labelText: 'File Sertifikat D (PDF)',
+                                helperText:
+                                    'Sampel D ikut ke lab: '
+                                    '${_samplesWithSecond.map((s) => s.noSertifikat2).join(', ')}',
+                                helperMaxLines: 3,
+                                border: const OutlineInputBorder(),
+                                errorText: _fileSertifikat2Path == null
+                                    ? 'File PDF sertifikat D wajib dipilih'
+                                    : null,
+                                suffixIcon: const Icon(Icons.attach_file),
+                              ),
+                              child: Text(
+                                _fileSertifikat2Path == null
+                                    ? 'Pilih file PDF'
+                                    : p.basename(_fileSertifikat2Path!),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ),
                         ],

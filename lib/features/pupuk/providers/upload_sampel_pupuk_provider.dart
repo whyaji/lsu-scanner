@@ -4,6 +4,7 @@ import '../../../core/database/database_providers.dart';
 import '../../../core/network/api_providers.dart';
 import '../../pupuk_lab/providers/pupuk_lab_providers.dart';
 import '../../pupuk_lab/providers/pupuk_lab_upload_strategy.dart';
+import '../constants/pupuk_activity_types.dart';
 import 'upload/pupuk_upload_pipeline.dart';
 import 'upload/pupuk_upload_strategies.dart';
 import 'upload/pupuk_upload_strategy.dart';
@@ -80,6 +81,11 @@ final pupukUploadPipelineProvider = Provider<PupukUploadPipeline>((ref) {
         uploadApi,
       ),
       KirimLabUploadStrategy(ref.watch(kirimLabDaoProvider), uploadApi),
+      for (final type in kSampleDispositionTypes)
+        SampleDispositionUploadStrategy(
+          ref.watch(sampleDispositionDaoProvider(type)),
+          uploadApi,
+        ),
       KirimSertifikatEstateUploadStrategy(
         ref.watch(kirimSertifikatEstateDaoProvider),
         uploadApi,

@@ -24,6 +24,12 @@ class SampelPupukFormData {
   final String? noSurat;
   final String tanggalKirimLab;
 
+  /// Date of a sample B or C activity.
+  final String tanggalDisposition;
+
+  /// Purpose note of Keluar Gudang NT and Kirim Lab External.
+  final String? catatan;
+
   SampelPupukFormData({
     required this.activityType,
     required this.samples,
@@ -33,6 +39,8 @@ class SampelPupukFormData {
     this.namaPengirimSubStation,
     this.noSurat,
     this.tanggalKirimLab = '',
+    this.tanggalDisposition = '',
+    this.catatan,
   });
 
   bool get isMultiSample => samples.length > 1;
@@ -61,6 +69,7 @@ class _SampelPupukActivityFormScreenState
   final _noSuratController = TextEditingController();
   late DateTime _fixedDateTime;
   String? _namaPengirim;
+  String? _catatan;
   String? _noSurat;
   bool _isOnline = false;
   bool _loadingNoSurat = false;
@@ -144,6 +153,10 @@ class _SampelPupukActivityFormScreenState
           : null,
       noSurat: widget.activityType == kKirimLab ? _noSurat : null,
       tanggalKirimLab: widget.activityType == kKirimLab ? _dateTimeIso : '',
+      tanggalDisposition: kSampleDispositionTypes.contains(widget.activityType)
+          ? _dateTimeIso
+          : '',
+      catatan: pupukActivityNeedsCatatan(widget.activityType) ? _catatan : null,
     );
   }
 
@@ -239,6 +252,32 @@ class _SampelPupukActivityFormScreenState
                 child: Text(_dateTimeDisplay),
               ),
             ),
+            if (kSampleDispositionTypes.contains(widget.activityType)) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Kode: ${widget.samples.first.displayKodeSampel}',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
+            if (pupukActivityNeedsCatatan(widget.activityType)) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                decoration: InputDecoration(
+                  labelText: widget.activityType == kKeluarGudangNt
+                      ? 'Catatan keperluan keluar gudang'
+                      : 'Catatan kirim lab external',
+                  border: const OutlineInputBorder(),
+                ),
+                minLines: 2,
+                maxLines: 4,
+                maxLength: 500,
+                textCapitalization: TextCapitalization.sentences,
+                validator: (v) =>
+                    (v?.trim() ?? '').isEmpty ? 'Catatan wajib diisi' : null,
+                onChanged: (v) =>
+                    _catatan = v.trim().isEmpty ? null : v.trim(),
+              ),
+            ],
             if (widget.activityType == kKirimLab) ...[
               const SizedBox(height: 16),
               if (_isOnline) ...[

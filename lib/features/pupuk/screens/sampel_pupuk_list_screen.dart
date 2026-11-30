@@ -12,6 +12,7 @@ import '../../../core/utils/date_utils.dart' as app_date_utils;
 import '../../../core/database/models/kirim_dari_estate.dart';
 import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
+import '../../../core/database/models/sample_disposition.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../../widgets/display/app_empty_state.dart';
 import '../../../widgets/display/app_loading_state.dart';
@@ -82,6 +83,12 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
       _addKirimSubStation(combined, tSub);
       _addKirimLab(combined, t4);
       _addKirimSertifikat(combined, t5);
+      for (final type in kSampleDispositionTypes) {
+        final dao = ref.read(sampleDispositionDaoProvider(type));
+        for (final row in await dao.getPending()) {
+          if (row.id != null) combined.add(_entryFromDisposition(type, row));
+        }
+      }
       for (final row in await ref.read(pupukLabDaoProvider).getPending()) {
         if (row.id != null) combined.add(_entryFromPupukLab(row));
       }
@@ -108,6 +115,14 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
       for (final row in t5) {
         if (row.status == AppConstants.statusUploaded && row.id != null) {
           combined.add(_entryFromKirimSertifikat(row));
+        }
+      }
+      for (final type in kSampleDispositionTypes) {
+        final dao = ref.read(sampleDispositionDaoProvider(type));
+        for (final row in await dao.getAll()) {
+          if (row.status == AppConstants.statusUploaded && row.id != null) {
+            combined.add(_entryFromDisposition(type, row));
+          }
         }
       }
       for (final row in await ref.read(pupukLabDaoProvider).getAll()) {
@@ -185,6 +200,20 @@ class _SampelPupukListScreenState extends ConsumerState<SampelPupukListScreen> {
       createdAt: row.createdAt,
       fotoPath: row.fotoKirimLab,
       extraSubtitle: ns != null && ns.isNotEmpty ? 'No. Surat: $ns' : null,
+    );
+  }
+
+  _PupukListEntry _entryFromDisposition(String type, SampleDisposition row) {
+    return _PupukListEntry(
+      activityType: type,
+      id: row.id!,
+      kodeSampel: row.kodeSampel,
+      dateText: row.tanggal,
+      status: row.status,
+      errorMessage: row.errorMessage,
+      createdAt: row.createdAt,
+      fotoPath: row.foto,
+      extraSubtitle: row.catatan == null ? null : 'Catatan: ${row.catatan}',
     );
   }
 

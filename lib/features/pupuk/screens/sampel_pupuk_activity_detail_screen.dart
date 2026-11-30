@@ -14,6 +14,7 @@ import '../../../core/database/database_providers.dart';
 import '../../../core/database/models/kirim_dari_estate.dart';
 import '../../../core/database/models/kirim_dari_sub_station.dart';
 import '../../../core/database/models/kirim_lab.dart';
+import '../../../core/database/models/sample_disposition.dart';
 import '../../../core/database/models/kirim_sertifikat_estate.dart';
 import '../../sample/screens/full_screen_image_preview_screen.dart';
 import '../constants/pupuk_activity_types.dart';
@@ -53,6 +54,7 @@ class _SampelPupukActivityDetailScreenState
   KirimDariSubStation? _kirimSubStation;
   KirimLab? _kirimLab;
   KirimSertifikatEstate? _kirimSertifikat;
+  SampleDisposition? _disposition;
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -89,6 +91,19 @@ class _SampelPupukActivityDetailScreenState
         if (mounted) {
           setState(() {
             _kirimSertifikat = row;
+            _loading = false;
+          });
+        }
+        break;
+      case kArsipGudangNt:
+      case kKeluarGudangNt:
+      case kKirimLabExternal:
+        final row = await ref
+            .read(sampleDispositionDaoProvider(widget.activityType))
+            .getById(widget.id);
+        if (mounted) {
+          setState(() {
+            _disposition = row;
             _loading = false;
           });
         }
@@ -151,6 +166,13 @@ class _SampelPupukActivityDetailScreenState
       case kKirimSertifikatEstate:
         await _kirimSertifikatEstateDao.delete(widget.id);
         break;
+      case kArsipGudangNt:
+      case kKeluarGudangNt:
+      case kKirimLabExternal:
+        await ref
+            .read(sampleDispositionDaoProvider(widget.activityType))
+            .delete(widget.id);
+        break;
     }
     ref.read(fertilizerCountsRefreshProvider.notifier).state++;
     if (!mounted) return;
@@ -176,7 +198,8 @@ class _SampelPupukActivityDetailScreenState
       _kirimEstate != null ||
       _kirimSubStation != null ||
       _kirimLab != null ||
-      _kirimSertifikat != null;
+      _kirimSertifikat != null ||
+      _disposition != null;
 
   @override
   Widget build(BuildContext context) {
@@ -258,6 +281,8 @@ class _SampelPupukActivityDetailScreenState
                       if (_kirimLab != null) _buildKirimLabContent(_kirimLab!),
                       if (_kirimSertifikat != null)
                         _buildKirimSertifikatInfo(_kirimSertifikat!),
+                      if (_disposition != null)
+                        _buildDispositionContent(_disposition!),
                     ],
                   ),
                 ),
@@ -479,6 +504,54 @@ class _SampelPupukActivityDetailScreenState
     );
   }
 
+  Widget _buildDispositionContent(SampleDisposition r) {
+    final label = labelForPupukActivityType(widget.activityType);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildPhotoSection(r.foto, '$label - ${r.kodeSampel}'),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Informasi',
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                _buildInfoRow('Kode Sampel', r.kodeSampel),
+                _buildInfoRow(
+                  'Tanggal $label',
+                  app_date_utils.DateUtils.formatDateTimeFromIso(r.tanggal),
+                ),
+                if (r.catatan != null) _buildInfoRow('Catatan', r.catatan!),
+                _buildInfoRow(
+                  'Status',
+                  _statusLabel(r.status),
+                  valueColor: _statusColor(context, r.status),
+                ),
+                if (r.errorMessage != null && r.errorMessage!.isNotEmpty)
+                  _buildInfoRow(
+                    'Kesalahan',
+                    r.errorMessage!,
+                    valueColor: Theme.of(context).colorScheme.error,
+                  ),
+                _buildInfoRow(
+                  'Dibuat',
+                  app_date_utils.DateUtils.formatDateTimeFromIso(r.createdAt),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildKirimLabContent(KirimLab r) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -598,6 +671,11 @@ class _SampelPupukActivityDetailScreenState
                 _buildInfoRow('Rekomendasi', r.rekomendasi),
                 if (pdfPath.isNotEmpty)
                   _buildInfoRow('File Sertifikat', p.basename(pdfPath)),
+                if (r.fileSertifikat2 != null)
+                  _buildInfoRow(
+                    'File Sertifikat D',
+                    p.basename(r.fileSertifikat2!),
+                  ),
                 _buildInfoRow(
                   'Status',
                   _statusLabel(r.status),

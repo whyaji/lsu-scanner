@@ -51,11 +51,17 @@ class DetailPhotoGallery extends StatelessWidget {
     this.fotoKirimDariEstate,
     this.fotoKirimLab,
     this.fotoRegistrasiLab,
+    this.fotoArsipGudangNt,
+    this.fotoKeluarGudangNt,
+    this.fotoKirimLabExternal,
   });
 
   final String? fotoKirimDariEstate;
   final String? fotoKirimLab;
   final String? fotoRegistrasiLab;
+  final String? fotoArsipGudangNt;
+  final String? fotoKeluarGudangNt;
+  final String? fotoKirimLabExternal;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +70,19 @@ class DetailPhotoGallery extends StatelessWidget {
         fotoKirimDariEstate != null && fotoKirimDariEstate!.trim().isNotEmpty;
     final hasLab = fotoKirimLab != null && fotoKirimLab!.trim().isNotEmpty;
 
-    if (!hasEstate && !hasLab && registrasiUrls.isEmpty) {
+    final dispositionPhotos = <(String, String)>[
+      for (final (label, path) in [
+        ('Arsip Gudang NT', fotoArsipGudangNt),
+        ('Keluar Gudang NT', fotoKeluarGudangNt),
+        ('Kirim Lab External', fotoKirimLabExternal),
+      ])
+        if (path != null && path.trim().isNotEmpty) (label, path),
+    ];
+
+    if (!hasEstate &&
+        !hasLab &&
+        registrasiUrls.isEmpty &&
+        dispositionPhotos.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -103,6 +121,8 @@ class DetailPhotoGallery extends StatelessWidget {
                           : 'Registrasi Lab',
                       directUrl: registrasiUrls[i],
                     ),
+                  for (final (label, path) in dispositionPhotos)
+                    _PhotoTile(label: label, protectedPath: path),
                 ];
 
                 return GridView.count(

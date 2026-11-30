@@ -3,6 +3,8 @@ import 'package:sampletrack/core/constants/app_constants.dart';
 import 'package:sampletrack/core/database/app_database.dart';
 import 'package:sampletrack/core/database/daos/kirim_dari_estate_dao.dart';
 import 'package:sampletrack/core/database/daos/kirim_dari_sub_station_dao.dart';
+import 'package:sampletrack/core/database/daos/sample_disposition_dao.dart';
+import 'package:sampletrack/core/database/models/sample_disposition.dart';
 import 'package:sampletrack/core/database/daos/kirim_lab_dao.dart';
 import 'package:sampletrack/core/database/daos/kirim_sertifikat_estate_dao.dart';
 import 'package:sampletrack/core/database/models/kirim_dari_estate.dart';
@@ -47,6 +49,8 @@ void main() {
         KirimDariEstateUploadStrategy(estateDao, api),
         KirimDariSubStationUploadStrategy(subStationDao, api),
         KirimLabUploadStrategy(labDao, api),
+        for (final type in kSampleDispositionTypes)
+          SampleDispositionUploadStrategy(SampleDispositionDao(db, type), api),
         KirimSertifikatEstateUploadStrategy(sertifikatDao, api),
         PupukLabUploadStrategy(pupukLabDao, api),
       ],
@@ -101,6 +105,36 @@ void main() {
     samplePupukLab(clientUuid: uuid, fotoPaths: fotos, noSurat: noSurat),
   );
 
+  test('uploads the sample D sertifikat as a second file', () async {
+    Future<void> add(String kode, String? second) => sertifikatDao.insert(
+      KirimSertifikatEstate(
+        dataSampelPupukId: 3,
+        kodeSampel: kode,
+        tanggalKirimSertifikatEstate: '2026-10-03',
+        rekomendasi: 'Layak',
+        fileSertifikat: '/local/a.pdf',
+        fileSertifikat2: second,
+        createdAt: '2026-10-01T08:00:00',
+      ),
+    );
+    await add('with-d', '/local/d.pdf');
+    await add('only-a', null);
+    api.respond = acceptAll;
+
+    await pipeline.run();
+
+    expect(api.pupukPhotoCalls, hasLength(2));
+    expect(
+      api.pupukPhotoCalls.where((c) => c.startsWith('kirimSertifikatEstate2|')),
+      hasLength(1),
+    );
+    final items = (api.lastPayload!.toJson()[kKirimSertifikatEstate] as List)
+        .cast<Map<String, dynamic>>();
+    final byKode = {for (final i in items) i['kodeSampel']: i};
+    expect(byKode['with-d']!['fileSertifikat2'], '/protected/pupuk/d.pdf');
+    expect(byKode['only-a']!.containsKey('fileSertifikat2'), isFalse);
+  });
+
   test('does nothing and calls no API when nothing is pending', () async {
     final outcome = await pipeline.run();
 
@@ -143,13 +177,25 @@ void main() {
         'uuid-1',
         fotos: ['/local/a.jpg', '/local/b.jpg'],
       );
+      for (final type in kSampleDispositionTypes) {
+        await SampleDispositionDao(db, type).insert(
+          SampleDisposition(
+            dataSampelPupukId: 5,
+            kodeSampel: 'D-1',
+            tanggal: '2026-10-02',
+            foto: '/local/$type.jpg',
+            catatan: 'uji',
+            createdAt: '2026-10-01T08:00:00',
+          ),
+        );
+      }
       api.respond = acceptAll;
 
       final progress = <UploadSampelPupukProgress>[];
       final outcome = await pipeline.run(onProgress: progress.add);
 
-      expect(outcome.total, 8);
-      expect(outcome.uploaded, 8);
+      expect(outcome.total, 11);
+      expect(outcome.uploaded, 11);
       expect(outcome.failed, 0);
       expect(outcome.error, isNull);
       expect(
@@ -158,7 +204,7 @@ void main() {
       );
 
       expect(api.uploadCalls, 1);
-      expect(api.pupukPhotoCalls, hasLength(4), reason: 'one per shared photo');
+      expect(api.pupukPhotoCalls, hasLength(7), reason: 'one per shared photo');
       expect(
         api.pupukPhotoCalls.where((c) => c.startsWith('kirimLab|')),
         hasLength(2),
@@ -184,6 +230,14 @@ void main() {
         ),
         isTrue,
       );
+      final external = (json[kKirimLabExternal] as List).single as Map;
+      expect(external['tanggalKirimLabExternal'], '2026-10-02');
+      expect(
+        external['fotoKirimLabExternal'],
+        '/protected/pupuk/kirimLabExternal.jpg',
+      );
+      expect(external['catatan'], 'uji');
+
       final pupukLabItem = (json[kPupukLab] as List).single as Map;
       expect(pupukLabItem['id'], labId);
       expect(pupukLabItem['clientUuid'], 'uuid-1');
@@ -210,12 +264,12 @@ void main() {
       expect(stored.nomorLab, '1\$$labId');
       expect(stored.nomorKupa, 10 + labId);
 
-      expect(progress.last.total, 8);
-      expect(progress.last.current, 8);
+      expect(progress.last.total, 11);
+      expect(progress.last.current, 11);
       expect(progress.last.percentage, 100);
       expect(
         progress.map((e) => e.current),
-        everyElement(inInclusiveRange(1, 8)),
+        everyElement(inInclusiveRange(1, 11)),
       );
       expect(progress.any((e) => e.currentItem == 'L-1 (+1 sampel)'), isTrue);
     },

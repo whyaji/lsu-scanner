@@ -7,6 +7,7 @@ import 'v4_pupuk_lab_error_retryable.dart';
 import 'v5_form_completion_suggestions.dart';
 import 'v6_pupuk_sub_station.dart';
 import 'v7_data_sampel_pupuk_sync_columns.dart';
+import 'v8_sample_disposition.dart';
 
 /// Ordered by version, contiguous from 2. Version 1 is the original schema
 /// created by builds that predate this registry.
@@ -17,6 +18,7 @@ const List<Migration> kMigrations = [
   MigrationV5FormCompletionSuggestions(),
   MigrationV6PupukSubStation(),
   MigrationV7DataSampelPupukSyncColumns(),
+  MigrationV8SampleDisposition(),
 ];
 
 int get kDatabaseVersion => kMigrations.last.version;

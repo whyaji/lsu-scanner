@@ -98,6 +98,19 @@ abstract final class Schema {
     'nama_pengirim_sub_station': 'TEXT',
   };
 
+  /// Added to `data_sampel_pupuk` by migration v8.
+  static const Map<String, String> dataSampelPupukV8Columns = {
+    'no_sertifikat_2': 'TEXT',
+    'tanggal_arsip_gudang_nt': 'TEXT',
+    'foto_arsip_gudang_nt': 'TEXT',
+    'tanggal_keluar_gudang_nt': 'TEXT',
+    'foto_keluar_gudang_nt': 'TEXT',
+    'catatan_keluar_gudang_nt': 'TEXT',
+    'tanggal_kirim_lab_external': 'TEXT',
+    'foto_kirim_lab_external': 'TEXT',
+    'catatan_kirim_lab_external': 'TEXT',
+  };
+
   /// Applied by migration v7 so legacy installs get every column [DataSampelPupuk.toJson] writes.
   static const Map<String, String> dataSampelPupukEnsureColumns = {
     'kode_sampel': 'TEXT',
@@ -212,7 +225,8 @@ abstract final class Schema {
       tracking_sampel_pupuk TEXT,
       created_at TEXT,
       updated_at TEXT,
-      ${dataSampelPupukV3Columns.entries.map((e) => '${e.key} ${e.value}').join(',\n      ')}
+      ${dataSampelPupukV3Columns.entries.map((e) => '${e.key} ${e.value}').join(',\n      ')},
+      ${dataSampelPupukV8Columns.entries.map((e) => '${e.key} ${e.value}').join(',\n      ')}
     )
   ''';
 
@@ -269,6 +283,52 @@ abstract final class Schema {
       tanggal_kirim_sertifikat_estate TEXT NOT NULL,
       rekomendasi TEXT,
       file_sertifikat TEXT,
+      status TEXT NOT NULL DEFAULT 'not_uploaded',
+      error_message TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT,
+      file_sertifikat_2 TEXT
+    )
+  ''';
+
+  static const String arsipGudangNt = '''
+    CREATE TABLE arsip_gudang_nt (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      data_sampel_pupuk_id INTEGER NOT NULL,
+      kode_sampel TEXT NOT NULL,
+      tanggal TEXT NOT NULL,
+      foto TEXT,
+      catatan TEXT,
+      status TEXT NOT NULL DEFAULT 'not_uploaded',
+      error_message TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT
+    )
+  ''';
+
+  static const String keluarGudangNt = '''
+    CREATE TABLE keluar_gudang_nt (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      data_sampel_pupuk_id INTEGER NOT NULL,
+      kode_sampel TEXT NOT NULL,
+      tanggal TEXT NOT NULL,
+      foto TEXT,
+      catatan TEXT,
+      status TEXT NOT NULL DEFAULT 'not_uploaded',
+      error_message TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT
+    )
+  ''';
+
+  static const String kirimLabExternal = '''
+    CREATE TABLE kirim_lab_external (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      data_sampel_pupuk_id INTEGER NOT NULL,
+      kode_sampel TEXT NOT NULL,
+      tanggal TEXT NOT NULL,
+      foto TEXT,
+      catatan TEXT,
       status TEXT NOT NULL DEFAULT 'not_uploaded',
       error_message TEXT,
       created_at TEXT NOT NULL,
@@ -348,5 +408,8 @@ abstract final class Schema {
     pupukLab,
     pupukLabMaster,
     formCompletionSuggestions,
+    arsipGudangNt,
+    keluarGudangNt,
+    kirimLabExternal,
   ];
 }
